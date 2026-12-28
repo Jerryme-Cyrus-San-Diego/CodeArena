@@ -1,0 +1,11 @@
+# Architecture Decision Records
+
+| ADR | Title | Status |
+|---|---|---|
+| [ADR-0001](ADR-0001-modular-monolith.md) | Modular monolith architecture | Accepted |
+| [ADR-0002](ADR-0002-postgresql.md) | PostgreSQL as primary database | Accepted |
+| [ADR-0003](ADR-0003-asynchronous-judging.md) | Asynchronous judging architecture | Accepted |
+| [ADR-0004](ADR-0004-rabbitmq.md) | RabbitMQ for judging jobs | Accepted |
+| [ADR-0005](ADR-0005-redis.md) | Redis for distributed temporary state | Accepted |
+| [ADR-0006](ADR-0006-flyway.md) | Flyway database migrations | Accepted |
+

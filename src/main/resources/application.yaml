@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: CodeArena
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/codearena}
+    username: ${POSTGRES_USER:codearena}
+    password: ${POSTGRES_PASSWORD:codearena}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:codearena}
+    password: ${RABBITMQ_PASSWORD:codearena}
