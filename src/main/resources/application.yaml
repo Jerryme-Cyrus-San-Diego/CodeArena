@@ -2,9 +2,9 @@ spring:
   application:
     name: CodeArena
   datasource:
-    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/codearena}
-    username: ${POSTGRES_USER:codearena}
-    password: ${POSTGRES_PASSWORD:codearena}
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/code_arena}
+    username: ${DB_USER}
+    password: ${DB_PASS}
   jpa:
     open-in-view: false
     hibernate:
