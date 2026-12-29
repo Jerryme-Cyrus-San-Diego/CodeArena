@@ -6,18 +6,18 @@ Own contest configuration, lifecycle, schedules, participation rules, and contes
 
 ## Scope
 
-The planned module supports contest creation and publication, start/end scheduling, problem selection, participant registration, active contest participation, and configured scoring. Participation may become a separate internal boundary as the design is refined.
+The planned module supports contest creation and publication, start/end scheduling, problem selection, active contest configuration, and configured scoring. Contest registration is represented by the separate Participation module; exact cross-module ownership remains subject to domain decisions.
 
 ## Responsibilities
 
 - Manage contest metadata, configured problems, schedules, and lifecycle.
-- Enforce contest registration and participation windows.
+- Expose contest state and participation windows to Participation and Submissions.
 - Expose contest-scoped submission eligibility to Submissions.
 - Define and apply the contest's scoring policy with Leaderboard.
 
 ## Domain Model
 
-Planned concepts include `Contest`, `ContestRegistration`, and contest-problem association. Contest states are `DRAFT`, `UPCOMING`, `ACTIVE`, `ENDED`, and `CANCELLED`. The initial scoring model is ICPC-style.
+Planned concepts include `Contest` and the contest-problem association. `ContestRegistration` belongs to the Participation module. Contest states are `DRAFT`, `UPCOMING`, `ACTIVE`, `ENDED`, and `CANCELLED`. The initial scoring model is ICPC-style.
 
 ## Business Rules
 
@@ -37,11 +37,11 @@ Planned concepts include `Contest`, `ContestRegistration`, and contest-problem a
 
 ## Public Interfaces
 
-No contest API or service is implemented. Planned interfaces include contest discovery/details, registration, administrative lifecycle operations, and contest-submission eligibility checks.
+`ContestController`, DTOs, and `ContestService` define proposed discovery/detail/create contracts. Registration is outlined in the Participation module. The controller is an annotated interface, not a registered Spring MVC handler; no service implementation exists.
 
 ## Database Design
 
-No contest or registration tables exist. Constraints for unique registration, schedules, problem associations, and state transitions remain to be designed.
+The contest and contest-problem repository interfaces are persistence ports only. No JPA persistence adapters or contest/registration tables exist. Unique registration constraints, schedules, problem associations, and state transitions remain to be designed.
 
 ## Security
 
@@ -57,4 +57,4 @@ Future tests must cover lifecycle/schedule boundaries, registration uniqueness a
 
 ## Implementation Status
 
-**Planned.** Contest, registration, schedule, scoring, and API persistence are not implemented.
+**Scaffolded, behavior planned.** Domain records/enums, repository ports, DTOs, service contract, and proposed controller interface exist. Contest persistence, registration, schedule enforcement, scoring, and runtime APIs are not implemented.

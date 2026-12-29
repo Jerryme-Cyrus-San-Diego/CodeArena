@@ -35,4 +35,4 @@ REST errors use Spring Problem Details. `GlobalExceptionHandler` adds timestamps
 
 ## Module Implementation Status
 
-Identity registration, authentication, session logout, CSRF bootstrap, and email-based account recovery are implemented. Profile management and all other functional domain modules remain planned; see the individual module documents for scope, boundaries, and outstanding contracts.
+Identity registration, authentication, session logout, CSRF bootstrap, and email-based account recovery are implemented. Other feature packages contain compile-ready domain and layer contracts only: repository interfaces are ports, controller interfaces describe proposed routes, and no runtime handlers, service implementations, or persistence adapters exist for those modules. Their behavior remains planned; see the individual module documents and `docs/domain-entity-outline.md` for scope and unresolved contracts.

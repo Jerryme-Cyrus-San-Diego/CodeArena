@@ -10,6 +10,8 @@ A competitive programming platform that encourages programmers to improve their 
 
 ## Features
 
+The sections below describe the product scope in the SRS; they are not a claim that every feature is currently implemented. See the [implementation checklist](docs/implementation-checklist.md) for verified status.
+
 ### Problem-Solving
 - Browse and solve algorithmic and data-structure problems
 - Submit code solutions for automated evaluation
@@ -67,13 +69,15 @@ code-arena/
 ├── src/
 │   ├── main/
 │   │   ├── java/
-│   │   │   └── com/code/arena/        # Main application packages
+│   │   │   └── code/arena/            # Feature-first application packages
 │   │   └── resources/
 │   ├── test/
 │   │   └── java/
 │   ├── test/resources/
 ├── docs/
 │   ├── specs.md                        # Software Requirements Specification
+│   ├── implementation-checklist.md     # SRS requirement status
+│   ├── domain-entity-outline.md        # Entity and layer outline
 │   ├── architecture/                   # System design documentation
 │   │   ├── overview.md
 │   │   ├── system-design.md
@@ -113,7 +117,9 @@ The application follows a modular monolith pattern with clear boundaries:
 
 ## Current Status
 
-This is an active project in [[Development]]. The system follows these development phases:
+Implemented: the Spring Boot foundation, PostgreSQL/Flyway-backed account persistence, account registration, session authentication/logout, CSRF bootstrap, email password recovery, and shared Problem Details handling. Other domain modules contain compile-ready structural contracts only; they have no runtime endpoints, service implementations, persistence adapters, or migrations. See the [implementation checklist](docs/implementation-checklist.md) for SRS status and [domain entity outline](docs/domain-entity-outline.md) for proposed boundaries and unresolved decisions.
+
+The system follows these development phases:
 
 - **Phase 1** - Requirements and Domain Modeling
 - **Phase 2** - Project Foundation (PostgreSQL, Redis, RabbitMQ, Docker)

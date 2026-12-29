@@ -37,11 +37,11 @@ Planned concepts include judging job, judging attempt, test-case result, executi
 
 ## Public Interfaces
 
-No judging API, queue contract, or worker implementation is present. Planned interfaces are broker job/result messages and internal orchestration services; schemas and retry semantics must be defined before implementation.
+`JudgingJob` and `JudgingResult` DTOs and a `JudgingService` contract outline the internal dispatch/result boundary. Judging is worker/broker-facing and intentionally has no participant CRUD controller. No queue contract, service implementation, or worker exists; schemas and retry semantics must be defined.
 
 ## Database Design
 
-No judging-attempt or test-case-result tables exist. Persistence ownership and relations to submissions and test cases remain to be designed.
+Judging-attempt/result repository interfaces are persistence ports only. No JPA adapters or tables exist. Persistence ownership and relations to submissions and test cases remain to be designed.
 
 ## Security
 
@@ -57,4 +57,4 @@ Future tests must cover job contract validation, retries, duplicate delivery, wo
 
 ## Implementation Status
 
-**Planned.** Judging orchestration, queue contracts, isolated workers, and execution are not implemented.
+**Scaffolded, behavior planned.** Domain records, repository ports, broker DTOs, and service contract exist. Judging orchestration, queue contracts, isolated workers, and execution are not implemented.

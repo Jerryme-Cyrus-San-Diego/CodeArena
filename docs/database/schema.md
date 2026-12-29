@@ -30,3 +30,7 @@ Account persistence is owned by the Account module (`code.arena.account.domain` 
 | `created_at` | timestamptz | Required |
 
 An index on `account_id` supports per-account token invalidation. Reset tokens are removed atomically when consumed. Profile, problem, contest, submission, and community tables remain planned.
+
+## Domain Scaffolding Status
+
+The other feature packages now contain plain domain records/enums and repository interfaces for planned modules. These records are not JPA entities, and the repository interfaces are persistence ports without Spring Data adapters. No migrations, database tables, constraints, or indexes have been added for Users, Problems, Contests, Participation, Submissions, Judging, Leaderboard, Community, Administration, or Notifications. Their data model and persistence ownership must be finalized before schema implementation; see the [domain entity outline](../domain-entity-outline.md).

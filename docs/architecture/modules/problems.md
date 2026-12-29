@@ -38,11 +38,11 @@ Planned concepts include `Problem`, `TestCase`, difficulty, and problem publicat
 
 ## Public Interfaces
 
-No problem API or service is implemented. Planned interfaces include published-problem discovery/details and controlled authoring/review operations. Judging access to hidden cases must remain separate from participant-facing responses.
+`ProblemController`, DTOs, and `ProblemService` define proposed published-problem browse/detail and challenge-proposal contracts. The controller is an annotated interface, not a registered Spring MVC handler; there is no service implementation. Judging access to hidden cases must remain separate from participant-facing responses.
 
 ## Database Design
 
-No problem or test-case tables exist. Table structure, constraints, indexes, and secret-data access boundaries are pending domain design.
+The problem, test-case, hint, and review repository interfaces are persistence ports only. No JPA persistence adapters or tables exist. Constraints, indexes, versioning, and secret-data access boundaries remain pending domain design.
 
 ## Security
 
@@ -58,4 +58,4 @@ Future tests must cover problem lifecycle transitions, review authorization, own
 
 ## Implementation Status
 
-**Planned.** No problem, test-case, review, or problem API implementation exists.
+**Scaffolded, behavior planned.** Domain records/enums, repository ports, DTOs, service contract, and proposed controller interface exist. No runtime API, persistence adapter, problem lifecycle, test-case evaluation, or review workflow is implemented.

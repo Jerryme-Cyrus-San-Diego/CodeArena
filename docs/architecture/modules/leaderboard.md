@@ -35,11 +35,11 @@ Planned concepts include leaderboard/standing, participant score, solved-problem
 
 ## Public Interfaces
 
-No leaderboard API or projection service is implemented. Planned interfaces include contest-scoped standings and result-driven update handling.
+`LeaderboardStandingResponse`, `LeaderboardService`, and an annotated `LeaderboardController` interface outline a contest standings read contract. The interface is not a registered Spring MVC handler; no projection implementation or result-driven updater exists.
 
 ## Database Design
 
-No leaderboard tables or Redis keys are defined. The persistence/projection strategy, index plan, and cache invalidation contract remain to be designed.
+No leaderboard repository, tables, or Redis keys are defined. The persistence/projection strategy, index plan, and cache invalidation contract remain to be designed.
 
 ## Security
 
@@ -55,4 +55,4 @@ Future tests must cover scoring and tie breaks, concurrent result updates, dupli
 
 ## Implementation Status
 
-**Planned.** Scoring, standings, APIs, and Redis integration are not implemented.
+**Scaffolded, behavior planned.** Standings DTO and service/controller contracts exist. Scoring, standings calculation, runtime API, persistence/cache integration, and event processing are not implemented.

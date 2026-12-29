@@ -26,4 +26,32 @@ SMTP delivery is asynchronous and best-effort. Configure `SMTP_HOST`, `SMTP_PORT
 
 Known and unknown account recovery requests receive the same HTTP status and response shape; request timing is not guaranteed to be equalized.
 
-Profile endpoints, registration email verification, account lockout, and authentication/registration rate limits are not implemented.
+Profile management is not implemented; the Users scaffold only describes a proposed profile contract. Registration email verification, account lockout, and authentication/registration rate limits are also not implemented.
+
+## Proposed Domain-Module Contracts
+
+The following annotated controller interfaces and DTOs are compile-time scaffolds only. They are not registered Spring MVC handlers: there are no controller implementations, service implementations, or persistence adapters for these modules. Paths and payloads are proposed contracts, not available runtime endpoints or settled API requirements.
+
+| Module | Proposed method/path | Intended operation |
+|---|---|---|
+| Users | `GET /api/v1/users/me/profile` | Read the authenticated user's profile |
+| Users | `PUT /api/v1/users/me/profile` | Update the authenticated user's profile |
+| Problems | `GET /api/v1/problems` | Browse published problems |
+| Problems | `GET /api/v1/problems/{problemId}` | Read a published problem |
+| Problems | `POST /api/v1/problems` | Propose a problem |
+| Contests | `GET /api/v1/contests` | Browse contests |
+| Contests | `GET /api/v1/contests/{contestId}` | Read contest details |
+| Contests | `POST /api/v1/contests` | Create a contest |
+| Participation | `POST /api/v1/contests/{contestId}/registrations` | Register for a contest |
+| Submissions | `POST /api/v1/submissions` | Submit source code |
+| Submissions | `GET /api/v1/submissions` | Read the caller's submission history |
+| Submissions | `GET /api/v1/submissions/{submissionId}` | Read an owned submission |
+| Leaderboard | `GET /api/v1/contests/{contestId}/leaderboard` | Read contest standings |
+| Community | `GET /api/v1/problems/{problemId}/comments` | Read problem comments |
+| Community | `POST /api/v1/problems/{problemId}/comments` | Create a problem comment |
+| Community | `GET /api/v1/problems/{problemId}/solutions` | Read visible shared solutions |
+| Community | `POST /api/v1/problems/{problemId}/solutions` | Share a solution |
+| Administration | `POST /api/v1/admin/moderation/actions` | Request a moderation action |
+| Notifications | `GET /api/v1/notifications` | Read notifications for the caller |
+
+Judging exposes only internal job/result DTOs and an application-service contract; it has no participant-facing CRUD controller. Authentication and authorization policies, validation details, error mappings, pagination, and response semantics for the proposed routes remain to be defined before runtime implementation. Profile management is still excluded from the implemented authentication feature.

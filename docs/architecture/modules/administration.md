@@ -36,11 +36,11 @@ Planned concepts include administrative permission, review decision, moderation 
 
 ## Public Interfaces
 
-No administration endpoint, service, permission policy, or audit event is implemented. Planned interfaces are domain-specific and must not bypass the owning modules' authorization rules.
+`AdministrationController`, moderation DTOs, and `AdministrationService` outline a proposed moderation-action contract. The controller is an annotated interface, not a registered Spring MVC handler; no service implementation, permission policy, or audit event is implemented. Planned interfaces must not bypass the owning modules' authorization rules.
 
 ## Database Design
 
-No administration, review, or audit tables exist. Audit actor, affected resource, action, timestamp, and outcome fields remain to be defined.
+Report and moderation repository interfaces are persistence ports only. No JPA adapters or administration/review/audit tables exist. Audit actor, affected resource, action, timestamp, and outcome fields remain to be defined.
 
 ## Security
 
@@ -56,4 +56,4 @@ Future tests must cover permission boundaries, role provisioning, ownership isol
 
 ## Implementation Status
 
-**Planned.** The account role enum exists under `code.arena.account`, but administrative provisioning, authorization policies, moderation operations, and audit records are not implemented.
+**Scaffolded, behavior planned.** Report/moderation records, repository ports, DTOs, service contract, and proposed controller interface exist. The account role enum exists under `code.arena.account`, but administrative provisioning, authorization policies, moderation operations, and audit records are not implemented.
