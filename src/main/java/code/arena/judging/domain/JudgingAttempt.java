@@ -2,7 +2,11 @@ package code.arena.judging.domain;
 
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class JudgingAttempt {
     private UUID id;
     private UUID submissionId;
@@ -23,51 +27,4 @@ public class JudgingAttempt {
         this.completedAt = completedAt;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public UUID getSubmissionId() {
-        return submissionId;
-    }
-
-    public void setSubmissionId(UUID submissionId) {
-        this.submissionId = submissionId;
-    }
-
-    public int getAttemptNumber() {
-        return attemptNumber;
-    }
-
-    public void setAttemptNumber(int attemptNumber) {
-        this.attemptNumber = attemptNumber;
-    }
-
-    public String getOutcome() {
-        return outcome;
-    }
-
-    public void setOutcome(String outcome) {
-        this.outcome = outcome;
-    }
-
-    public Instant getStartedAt() {
-        return startedAt;
-    }
-
-    public void setStartedAt(Instant startedAt) {
-        this.startedAt = startedAt;
-    }
-
-    public Instant getCompletedAt() {
-        return completedAt;
-    }
-
-    public void setCompletedAt(Instant completedAt) {
-        this.completedAt = completedAt;
-    }
 }

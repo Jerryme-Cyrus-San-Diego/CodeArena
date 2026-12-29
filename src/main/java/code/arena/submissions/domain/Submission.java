@@ -2,7 +2,11 @@ package code.arena.submissions.domain;
 
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class Submission {
     private UUID id;
     private UUID authorAccountId;
@@ -30,75 +34,4 @@ public class Submission {
         this.verdict = verdict;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public UUID getAuthorAccountId() {
-        return authorAccountId;
-    }
-
-    public void setAuthorAccountId(UUID authorAccountId) {
-        this.authorAccountId = authorAccountId;
-    }
-
-    public UUID getProblemId() {
-        return problemId;
-    }
-
-    public void setProblemId(UUID problemId) {
-        this.problemId = problemId;
-    }
-
-    public UUID getContestId() {
-        return contestId;
-    }
-
-    public void setContestId(UUID contestId) {
-        this.contestId = contestId;
-    }
-
-    public String getSourceCode() {
-        return sourceCode;
-    }
-
-    public void setSourceCode(String sourceCode) {
-        this.sourceCode = sourceCode;
-    }
-
-    public String getLanguage() {
-        return language;
-    }
-
-    public void setLanguage(String language) {
-        this.language = language;
-    }
-
-    public Instant getSubmittedAt() {
-        return submittedAt;
-    }
-
-    public void setSubmittedAt(Instant submittedAt) {
-        this.submittedAt = submittedAt;
-    }
-
-    public SubmissionStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(SubmissionStatus status) {
-        this.status = status;
-    }
-
-    public SubmissionVerdict getVerdict() {
-        return verdict;
-    }
-
-    public void setVerdict(SubmissionVerdict verdict) {
-        this.verdict = verdict;
-    }
 }

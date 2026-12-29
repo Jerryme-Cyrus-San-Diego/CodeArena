@@ -12,10 +12,12 @@ import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Getter;
 
 @Entity
 @Table(name = "password_reset_token", uniqueConstraints =
         @UniqueConstraint(name = "uk_password_reset_token_hash", columnNames = "token_hash"))
+@Getter
 public class PasswordResetToken {
 
     @Id
@@ -43,22 +45,6 @@ public class PasswordResetToken {
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
         this.createdAt = createdAt;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public Account getAccount() {
-        return account;
-    }
-
-    public String getTokenHash() {
-        return tokenHash;
-    }
-
-    public Instant getExpiresAt() {
-        return expiresAt;
     }
 
 }

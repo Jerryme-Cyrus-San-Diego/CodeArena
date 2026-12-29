@@ -1,7 +1,11 @@
 package code.arena.contests.domain;
 
 import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class ContestProblem {
     private UUID contestId;
     private UUID problemId;
@@ -16,27 +20,4 @@ public class ContestProblem {
         this.displayOrder = displayOrder;
     }
 
-    public UUID getContestId() {
-        return contestId;
-    }
-
-    public void setContestId(UUID contestId) {
-        this.contestId = contestId;
-    }
-
-    public UUID getProblemId() {
-        return problemId;
-    }
-
-    public void setProblemId(UUID problemId) {
-        this.problemId = problemId;
-    }
-
-    public int getDisplayOrder() {
-        return displayOrder;
-    }
-
-    public void setDisplayOrder(int displayOrder) {
-        this.displayOrder = displayOrder;
-    }
 }

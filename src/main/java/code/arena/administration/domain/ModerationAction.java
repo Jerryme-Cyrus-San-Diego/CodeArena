@@ -2,7 +2,11 @@ package code.arena.administration.domain;
 
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class ModerationAction {
     private UUID id;
     private UUID administratorAccountId;
@@ -24,51 +28,4 @@ public class ModerationAction {
         this.createdAt = createdAt;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public UUID getAdministratorAccountId() {
-        return administratorAccountId;
-    }
-
-    public void setAdministratorAccountId(UUID administratorAccountId) {
-        this.administratorAccountId = administratorAccountId;
-    }
-
-    public UUID getTargetAccountId() {
-        return targetAccountId;
-    }
-
-    public void setTargetAccountId(UUID targetAccountId) {
-        this.targetAccountId = targetAccountId;
-    }
-
-    public String getActionType() {
-        return actionType;
-    }
-
-    public void setActionType(String actionType) {
-        this.actionType = actionType;
-    }
-
-    public String getReason() {
-        return reason;
-    }
-
-    public void setReason(String reason) {
-        this.reason = reason;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
 }

@@ -2,7 +2,11 @@ package code.arena.participation.domain;
 
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class ContestRegistration {
     private UUID id;
     private UUID accountId;
@@ -19,35 +23,4 @@ public class ContestRegistration {
         this.registeredAt = registeredAt;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public UUID getAccountId() {
-        return accountId;
-    }
-
-    public void setAccountId(UUID accountId) {
-        this.accountId = accountId;
-    }
-
-    public UUID getContestId() {
-        return contestId;
-    }
-
-    public void setContestId(UUID contestId) {
-        this.contestId = contestId;
-    }
-
-    public Instant getRegisteredAt() {
-        return registeredAt;
-    }
-
-    public void setRegisteredAt(Instant registeredAt) {
-        this.registeredAt = registeredAt;
-    }
 }

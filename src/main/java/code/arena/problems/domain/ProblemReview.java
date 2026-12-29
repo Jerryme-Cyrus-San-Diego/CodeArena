@@ -1,7 +1,11 @@
 package code.arena.problems.domain;
 
 import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class ProblemReview {
     private UUID id;
     private UUID problemId;
@@ -20,43 +24,4 @@ public class ProblemReview {
         this.feedback = feedback;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public UUID getProblemId() {
-        return problemId;
-    }
-
-    public void setProblemId(UUID problemId) {
-        this.problemId = problemId;
-    }
-
-    public UUID getReviewerAccountId() {
-        return reviewerAccountId;
-    }
-
-    public void setReviewerAccountId(UUID reviewerAccountId) {
-        this.reviewerAccountId = reviewerAccountId;
-    }
-
-    public ProblemReviewDecision getDecision() {
-        return decision;
-    }
-
-    public void setDecision(ProblemReviewDecision decision) {
-        this.decision = decision;
-    }
-
-    public String getFeedback() {
-        return feedback;
-    }
-
-    public void setFeedback(String feedback) {
-        this.feedback = feedback;
-    }
 }

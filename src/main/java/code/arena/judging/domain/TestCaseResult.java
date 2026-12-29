@@ -2,7 +2,11 @@ package code.arena.judging.domain;
 
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class TestCaseResult {
     private UUID id;
     private UUID judgingAttemptId;
@@ -26,59 +30,4 @@ public class TestCaseResult {
         this.completedAt = completedAt;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public UUID getJudgingAttemptId() {
-        return judgingAttemptId;
-    }
-
-    public void setJudgingAttemptId(UUID judgingAttemptId) {
-        this.judgingAttemptId = judgingAttemptId;
-    }
-
-    public UUID getTestCaseId() {
-        return testCaseId;
-    }
-
-    public void setTestCaseId(UUID testCaseId) {
-        this.testCaseId = testCaseId;
-    }
-
-    public String getVerdict() {
-        return verdict;
-    }
-
-    public void setVerdict(String verdict) {
-        this.verdict = verdict;
-    }
-
-    public Long getExecutionTimeMillis() {
-        return executionTimeMillis;
-    }
-
-    public void setExecutionTimeMillis(Long executionTimeMillis) {
-        this.executionTimeMillis = executionTimeMillis;
-    }
-
-    public Long getMemoryUsedBytes() {
-        return memoryUsedBytes;
-    }
-
-    public void setMemoryUsedBytes(Long memoryUsedBytes) {
-        this.memoryUsedBytes = memoryUsedBytes;
-    }
-
-    public Instant getCompletedAt() {
-        return completedAt;
-    }
-
-    public void setCompletedAt(Instant completedAt) {
-        this.completedAt = completedAt;
-    }
 }
