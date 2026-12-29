@@ -2,7 +2,7 @@
 
 ## Runtime Components
 
-- Spring Boot application: Web API, domain modules, persistence, and authentication.
+- Spring Boot modular monolith: Web API, domain packages, persistence, and authentication. The implemented authentication vertical is grouped under `code.arena.auth`; shared error handling is under `code.arena.shared.exception`.
 - PostgreSQL: authoritative business data.
 - Redis: distributed rate-limit state and performance-sensitive temporary state.
 - RabbitMQ: judging and asynchronous event delivery.
@@ -23,6 +23,16 @@ Docker Compose provides local PostgreSQL, Redis, and RabbitMQ services. The Spri
 
 ## Security Baseline
 
-The Spring Security filter chain requires authentication for every route and retains CSRF protection. It uses server-managed sessions with session-fixation protection; session cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` by default. Unauthenticated API requests receive HTTP 401. Security response headers include a restrictive Content Security Policy, frame denial, and a strict-origin referrer policy.
+The Identity module (`code.arena.auth`) persists accounts in PostgreSQL and uses BCrypt credentials with server-managed sessions. Registration, login, CSRF bootstrap, and password recovery are explicitly allowlisted; protected routes require authentication. State-changing requests retain CSRF protection. Session fixation protection rotates identifiers, and session cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` by default. Unauthenticated protected API requests receive HTTP 401. Security response headers include a restrictive Content Security Policy, frame denial, and `no-referrer`.
 
-No login or account store exists yet. Until the Identity module supplies one, the placeholder user lookup rejects all identities and no implicit development account is created. Role definitions, ownership enforcement, CORS, rate limiting, and cross-instance session storage are not implemented.
+Password-reset tokens are persisted as hashes with expiry and atomically consumed. Reset email events are emitted after the database commits and delivered by a bounded in-process executor through the `IdentityMailSender` port. This avoids blocking HTTP requests; the recovery endpoint returns the same status for known and unknown accounts but does not guarantee timing equalization. Delivery is not durable: production deployments should add a transactional outbox before requiring guaranteed delivery or running multiple application instances. Session storage is not distributed; use sticky sessions or adopt a shared session repository before horizontal scaling.
+
+Profile management, email verification, ownership enforcement, admin provisioning, CORS, and authentication/registration rate limiting are not implemented.
+
+## Error Handling
+
+REST errors use Spring Problem Details. `GlobalExceptionHandler` adds timestamps to standard Problem Details responses and maps `CodeArenaBaseException` to its configured HTTP status and error code.
+
+## Module Implementation Status
+
+Identity registration, authentication, session logout, CSRF bootstrap, and email-based account recovery are implemented. Profile management and all other functional domain modules remain planned; see the individual module documents for scope, boundaries, and outstanding contracts.

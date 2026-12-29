@@ -17,9 +17,8 @@ Implement the application as a modular monolith, with judging workers remaining 
 Clear modules preserve domain separation while allowing deployment and transactions to remain simple for the initial release.
 
 ## Consequences
-Module boundaries must be enforced by package and interface conventions. Cross-module calls should remain explicit. Independent workers still require a resilient broker contract.
+Module boundaries must be enforced by package and interface conventions. Implemented authentication classes are grouped under `code.arena.auth`; the persistent account entity and repository are grouped separately under `code.arena.account`. Shared concerns remain under `code.arena.shared`. Cross-module calls should remain explicit. Independent workers still require a resilient broker contract.
 
 ## References
 - `docs/specs.md`, section 5.1
 - `docs/architecture/overview.md`
-

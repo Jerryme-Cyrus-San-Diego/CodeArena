@@ -1,22 +1,28 @@
 package code.arena.shared.exception;
 
-import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
-@Getter
 public class CodeArenaBaseException extends RuntimeException {
 
-    private HttpStatus status;
-    private String errorCode;
+    private final HttpStatus status;
+    private final String errorCode;
 
     public CodeArenaBaseException(String message) {
-        super(message);
-        this.status = HttpStatus.INTERNAL_SERVER_ERROR;
-        this.errorCode = this.status.name();
+        this(message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     public CodeArenaBaseException(String message, HttpStatus status) {
+        super(message);
+        this.status = status;
+        this.errorCode = status.name();
+    }
 
+    public HttpStatus getStatus() {
+        return status;
+    }
+
+    public String getErrorCode() {
+        return errorCode;
     }
 
 }

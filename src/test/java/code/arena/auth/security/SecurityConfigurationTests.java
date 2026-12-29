@@ -1,4 +1,4 @@
-package code.arena.shared.security;
+package code.arena.auth.security;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,7 +80,7 @@ class SecurityConfigurationTests {
                         "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'"))
                 .andExpect(header().string("X-Frame-Options", "DENY"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
-                .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"));
+                .andExpect(header().string("Referrer-Policy", "no-referrer"));
     }
 
     @Test
