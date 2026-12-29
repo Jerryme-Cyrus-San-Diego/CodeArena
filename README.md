@@ -10,6 +10,8 @@ A competitive programming platform that encourages programmers to improve their 
 
 ## Features
 
+The sections below describe the product scope in the SRS; they are not a claim that every feature is currently implemented. See the [implementation checklist](docs/implementation-checklist.md) for verified completion status.
+
 ### Problem-Solving
 - Browse and solve algorithmic and data-structure problems
 - Submit code solutions for automated evaluation
@@ -113,7 +115,9 @@ The application follows a modular monolith pattern with clear boundaries:
 
 ## Current Status
 
-This is an active project in [[Development]]. The system follows these development phases:
+Implemented today: the Spring Boot foundation, PostgreSQL/Flyway-backed account persistence, account registration, session authentication/logout, CSRF bootstrap, email password recovery, and shared Problem Details handling. Profiles, problem management, submissions, judging, contests, community, administration, rate limiting, and observability are not implemented yet.
+
+See the [spec-traceable implementation checklist](docs/implementation-checklist.md) for all SRS requirements and phase status. The system follows these development phases:
 
 - **Phase 1** - Requirements and Domain Modeling
 - **Phase 2** - Project Foundation (PostgreSQL, Redis, RabbitMQ, Docker)
@@ -194,6 +198,7 @@ mvn verify
 ## Documentation
 
 - **[Software Requirements Specification (SRS)](docs/specs.md)** - Detailed requirements and features
+- **[Implementation Checklist](docs/implementation-checklist.md)** - Completion status for all SRS requirements
 - **[Architecture Overview](docs/architecture/overview.md)** - System architecture reference
 - **[Database Schema](docs/database/schema.md)** - Database design and relationships
 - **[API Contracts](docs/api/api-contracts.md)** - API specifications
