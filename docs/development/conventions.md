@@ -8,5 +8,8 @@
 - Use Lombok `@Getter` and `@Setter` for mutable domain-model accessors rather than hand-writing boilerplate. Prefer getters only for credential-bearing or invariant-protected models; do not generate setters that bypass domain rules.
 - Use constructor injection.
 - Validate external input at module boundaries.
+- Pass the authenticated `AccountPrincipal` to protected controller contracts; derive caller identity from its account UUID rather than request-supplied ownership fields.
+- Protect administrative operations with named, least-privilege authorities; do not treat the account `ADMIN` marker as an unrestricted grant.
+- Design collection APIs with zero-based pagination (`page=0`, `size=20` by default, maximum size 100), endpoint-specific sort allowlists, and a response containing `items`, `page`, `size`, `totalElements`, and `totalPages`.
 - Add tests for behavior, state transitions, and authorization.
 - Update corresponding documentation with implementation changes.

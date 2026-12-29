@@ -3,6 +3,8 @@
 Implemented relationship:
 
 - A password-reset token in the Identity/Auth module belongs to one persistent Account; deleting that Account cascades to its tokens.
+- An Administration permission grant belongs to one Account; deleting that Account cascades to grants.
+- An Administration audit record references its actor Account; account deletion is restricted while audit records exist.
 
 Candidate relationships from the SRS and domain scaffolding (not yet mapped or persisted):
 
@@ -13,7 +15,7 @@ Candidate relationships from the SRS and domain scaffolding (not yet mapped or p
 - A Contest configures Problems; a ContestRegistration associates an Account with a Contest.
 - Leaderboard standings are derived from Contest configuration and accepted Submission/Judging outcomes; whether they are persisted or cached is TBD.
 - Comments and SharedSolutions have an author Account and problem context; contest context and moderation history remain TBD.
-- Reports target content, while moderation/audit records preserve the acting administrator and affected resource; target representation and retention are TBD.
+- Reports target content (not yet persisted). Audit records preserve the acting account and identify the affected resource by target type and identifier; target references are intentionally not foreign keys because target entities belong to other modules.
 - Notifications are associated with a recipient Account; event ownership, delivery state, and persistence are TBD.
 
 These candidate relationships are design references only. No foreign keys, cascade rules, cardinalities, or database constraints have been implemented for them.

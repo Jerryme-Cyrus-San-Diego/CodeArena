@@ -6,6 +6,8 @@ Protected resources must not expose hidden test cases or submissions belonging t
 
 All paths are rooted at `/api/v1/auth`. JSON request bodies are validated. Spring Problem Details are returned for errors.
 
+Application exceptions derived from `CodeArenaBaseException` include an `errorCode` matching the HTTP status name and a UTC `timestamp` extension. Framework-generated Problem Details also include a timestamp.
+
 The HTTP implementation belongs to the Identity module and is organized in the `code.arena.auth.api` package. Successful responses do not expose persistence entities or credential fields.
 
 | Method/path | Access | Request | Success | Failure |
@@ -26,7 +28,7 @@ SMTP delivery is asynchronous and best-effort. Configure `SMTP_HOST`, `SMTP_PORT
 
 Known and unknown account recovery requests receive the same HTTP status and response shape; request timing is not guaranteed to be equalized.
 
-Profile management is not implemented; the Users scaffold only describes a proposed profile contract. Registration email verification, account lockout, and authentication/registration rate limits are also not implemented.
+Successful password reset invalidates sessions registered by the current application instance; other instances cannot be reached until shared session storage is introduced. Profile management is not implemented; the Users scaffold only describes a proposed profile contract. Registration email verification, account lockout, and authentication/registration rate limits are also not implemented.
 
 ## Proposed Domain-Module Contracts
 
@@ -54,4 +56,10 @@ The following annotated controller interfaces and DTOs are compile-time scaffold
 | Administration | `POST /api/v1/admin/moderation/actions` | Request a moderation action |
 | Notifications | `GET /api/v1/notifications` | Read notifications for the caller |
 
-Judging exposes only internal job/result DTOs and an application-service contract; it has no participant-facing CRUD controller. Authentication and authorization policies, validation details, error mappings, pagination, and response semantics for the proposed routes remain to be defined before runtime implementation. Profile management is still excluded from the implemented authentication feature.
+Judging exposes only internal job/result DTOs and an application-service contract; it has no participant-facing CRUD controller. Resource-specific authorization rules, per-endpoint validation details, error mappings, and response semantics for proposed routes remain to be defined before runtime implementation. Profile management is still excluded from the implemented authentication feature.
+
+### Authorization and Pagination Conventions for Future Runtime APIs
+
+Protected controller contracts receive the authenticated `AccountPrincipal`; account IDs must not be accepted from request data when they represent the caller. Request DTOs use Jakarta Validation constraints and controller contracts apply `@Valid`. Administrative operations require a named authority rather than a broad `ADMIN` role. The defined grant names are `PROBLEM_REVIEW`, `CONTEST_MANAGEMENT`, and `MODERATION`.
+
+Collection endpoints must use zero-based `page` (default `0`) and `size` (default `20`, maximum `100`) parameters. Sort properties must be allowlisted per endpoint. Responses must include `items`, `page`, `size`, `totalElements`, and `totalPages`. The current domain controller/service interfaces are compile-time scaffolds and still return lists; update them to this convention when runtime list endpoints are implemented. No non-identity endpoint is currently available.

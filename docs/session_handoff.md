@@ -2,25 +2,32 @@
 
 **Repository:** `Jerryme-Cyrus-San-Diego/CodeArena`
 **Handoff date:** 2026-12-29
-**Current branch:** `feature/domain-foundation`
+**Current branch:** `fix/phase-0-foundation-hardening`
 **Source of truth:** [`specs.md`](specs.md)
 
 ## Current Task and Result
 
-The user requested an SRS-derived entity outline and corresponding repository, DTO, service, and controller layers, with synchronized documentation and a session handoff. The approved scope was compile-ready, feature-first structural scaffolding on `feature/domain-foundation`, based on `feature/auth`.
+The user approved Phase 0 foundation hardening from `CodeArena_Implementation_Plan.pdf`, followed by Phase 1 user profiles. Phase 0 is implemented on `fix/phase-0-foundation-hardening`, based on the pushed `feature/domain-foundation` head `fa46213`. No commit or push has been made for Phase 0; the user requires approval before committing.
 
-The current branch contains plain domain records/enums, repository ports, DTOs, application-service interfaces, and annotated controller interfaces across Users, Problems, Contests, Participation, Submissions, Judging, Leaderboard, Community, Administration, and Notifications. These are contracts only: no new JPA entities/adapters, migrations, service implementations, or runtime controllers were added. They do not complete the user-facing features. A conflicting second, untracked set of legacy `controller/dto/repository/service` packages was found during compilation; it duplicated and conflicted with the approved `api/application/persistence` structure and has been removed from the working tree.
+Phase 0 fixes shared exception mapping and error dispatch, adds account UUID principals and after-commit local session revocation on password reset, adds scoped administrative grants and immutable audit persistence, updates protected controller contracts with principal/validation requirements, establishes pagination conventions, aligns RabbitMQ environment names, untracks `.claude/settings.json` while preserving the local file, and adds PostgreSQL Testcontainers tests plus GitHub Actions CI.
 
-The implementation checklist still marks all non-identity feature behavior as outstanding. This distinction is documented in the checklist, API contracts, database docs, module docs, README, and [ADR-0009](decisions/ADR-0009-domain-module-contract-scaffolding.md). The user authorized committing and pushing this work on the dedicated domain branch.
+Administration runtime handlers and grant-management workflows remain planned. Scoped grants are loaded at authentication; a role-only `ADMIN` account receives no broad administrative authority. Session revocation is process-local and takes effect when an expired session next makes a request. The Phase 1 profile work has not started.
 
 ## Branch and Repository State
 
-- Current branch `feature/domain-foundation` is based on local `feature/auth` at `f5fd37d feat: implement account and authentication flows`.
+- Current branch `fix/phase-0-foundation-hardening` is based on `feature/domain-foundation` at `fa46213`; that feature branch contains the completed scaffolding history.
+- Phase 0 source, tests, configuration, and documentation remain uncommitted. No push has occurred.
+- `.claude/settings.json` is removed from the Git index and remains present locally; do not restore it to tracking.
+- The previous feature-domain scaffolding commit was already committed and pushed. The current Phase 0 changes are isolated from it on the dedicated fix branch.
 - The documentation checklist commit `6861fe2` exists on `main`/`origin/main`; its checklist file was restored into this branch and updated to describe the scaffold-only status.
 - Auth/security work remains inherited from `feature/auth`; no security-only work was moved or duplicated.
 - The domain scaffolding and documentation are committed and pushed as `feature/domain-foundation`; see the commit history for the resulting commit. Do not discard or overwrite later user changes.
 
 ## Source Changes
+
+Phase 0 adds authentication principal/session handling, `AdminPermission`/grant and audit-record persistence, Flyway migration V2, PostgreSQL integration tests, and a CI workflow. Protected API contracts receive the principal and validate request bodies. The existing RabbitMQ variables now match between Compose and Spring configuration.
+
+The feature scaffolding described below is the already-committed baseline, not part of the current uncommitted Phase 0 diff.
 
 The scaffold adds approximately 77 Java files under `src/main/java/code/arena/`:
 
@@ -46,10 +53,14 @@ Controller interfaces are not registered runtime handlers. Repository interfaces
 - `docs/architecture/modules/*.md`: status and boundaries updated; added `participation.md` and `notifications.md`.
 - `docs/decisions/ADR-0009-domain-module-contract-scaffolding.md` and `docs/decisions/README.md`: documented the accepted structural scaffolding conventions.
 - `docs/changelog.md` and `README.md`: documented scaffold-only status and linked the checklist/outline.
+- Phase 0 updates `docs/architecture/modules/{account,identity,administration}.md`, architecture overview/system design, API contracts, database schema/relationships, development setup/conventions, changelog, and this handoff.
+- Added [ADR-0010](decisions/ADR-0010-scoped-administration-and-audit.md) for scoped permissions/audit storage and [ADR-0011](decisions/ADR-0011-local-session-revocation.md) for local session revocation.
 
 ## Validation
 
-On `feature/domain-foundation`, the initial `.\mvnw.cmd clean test-compile` surfaced 41 distinct compiler diagnostics in the duplicate legacy package tree. After removing that conflicting tree, `.\mvnw.cmd clean test` succeeded: **26 tests, 0 failures, 0 errors, 0 skipped**. The tests cover the existing application context, Auth/Account, security, shared exceptions, and recovery-event redaction; they do not exercise behavior for the new scaffolded modules because that behavior is not implemented. `git diff --check` passed after the cleanup.
+On `feature/domain-foundation`, the initial `.\mvnw.cmd clean test-compile` surfaced 41 distinct compiler diagnostics in the duplicate legacy package tree. After removing that conflicting tree, `.\mvnw.cmd clean test` succeeded: **26 tests, 0 failures, 0 errors, 0 skipped**.
+
+On `fix/phase-0-foundation-hardening`, `.\mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: **31 tests, 0 failures, 0 errors, 0 skipped**. PostgreSQL 17 Testcontainers ran locally and verified Flyway schema creation, identity behavior, permission persistence, and audit persistence. `docker compose config` and an explicit RabbitMQ-variable resolution check passed. `git diff HEAD --check` passed; only a benign line-ending warning for `compose.yaml` appeared.
 
 ## Important Unresolved Decisions
 
@@ -65,5 +76,6 @@ Do not invent implementation policies for the unresolved items in `docs/domain-e
 
 ## Next Steps
 
-1. Before marking any scaffolded module implemented, resolve its TBD requirements, add persistence/runtime behavior and focused tests, and update its module/API/database documentation.
-2. Continue feature work on this branch or branch from it according to the project's Git workflow.
+1. Ask the user before committing Phase 0. Do not push without explicit authorization.
+2. After Phase 0 is committed, start Phase 1 from it on `feature/user-profile`; implement profile read/update, lazy profile creation, fixed image-key catalog, ownership checks, PostgreSQL tests, and documentation as previously approved.
+3. Before marking other scaffolded modules implemented, resolve their TBD requirements, add persistence/runtime behavior and focused tests, and update their module/API/database documentation.

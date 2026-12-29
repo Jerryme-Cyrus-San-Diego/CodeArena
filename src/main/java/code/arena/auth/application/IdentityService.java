@@ -4,6 +4,7 @@ import code.arena.account.domain.Account;
 import code.arena.account.persistence.AccountRepository;
 import code.arena.auth.domain.PasswordResetToken;
 import code.arena.auth.persistence.PasswordResetTokenRepository;
+import code.arena.shared.exception.CodeArenaBaseException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,7 +13,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -112,6 +112,7 @@ public class IdentityService {
         account.changePassword(passwordEncoder.encode(rawPassword));
         accountRepository.save(account);
         passwordResetTokenRepository.deleteByAccountId(account.getId());
+        eventPublisher.publishEvent(new PasswordResetCompleted(account.getId()));
     }
 
     private void createAndSendResetToken(Account account) {
@@ -155,28 +156,25 @@ public class IdentityService {
         }
     }
 
-    @ResponseStatus(HttpStatus.CONFLICT)
-    public static class AccountAlreadyExistsException extends RuntimeException {
+    public static class AccountAlreadyExistsException extends CodeArenaBaseException {
         public AccountAlreadyExistsException() {
-            super("Username or email is already registered");
+            super("Username or email is already registered", HttpStatus.CONFLICT);
         }
 
         public AccountAlreadyExistsException(Throwable cause) {
-            super("Username or email is already registered", cause);
+            super("Username or email is already registered", HttpStatus.CONFLICT, cause);
         }
     }
 
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public static class InvalidPasswordException extends RuntimeException {
+    public static class InvalidPasswordException extends CodeArenaBaseException {
         public InvalidPasswordException() {
-            super("Password exceeds the maximum supported length");
+            super("Password exceeds the maximum supported length", HttpStatus.BAD_REQUEST);
         }
     }
 
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public static class InvalidPasswordResetTokenException extends RuntimeException {
+    public static class InvalidPasswordResetTokenException extends CodeArenaBaseException {
         public InvalidPasswordResetTokenException() {
-            super("Password reset token is invalid or expired");
+            super("Password reset token is invalid or expired", HttpStatus.BAD_REQUEST);
         }
     }
 }

@@ -27,7 +27,7 @@ The Identity module (`code.arena.auth`) persists accounts in PostgreSQL and uses
 
 Password-reset tokens are persisted as hashes with expiry and atomically consumed. Reset email events are emitted after the database commits and delivered by a bounded in-process executor through the `IdentityMailSender` port. This avoids blocking HTTP requests; the recovery endpoint returns the same status for known and unknown accounts but does not guarantee timing equalization. Delivery is not durable: production deployments should add a transactional outbox before requiring guaranteed delivery or running multiple application instances. Session storage is not distributed; use sticky sessions or adopt a shared session repository before horizontal scaling.
 
-Profile management, email verification, ownership enforcement, admin provisioning, CORS, and authentication/registration rate limiting are not implemented.
+Password-reset completion expires registered sessions on the current application instance after commit; a shared session repository is still required for cross-instance revocation. Administration stores explicit `PROBLEM_REVIEW`, `CONTEST_MANAGEMENT`, and `MODERATION` grants and immutable audit records. Initial grants are manually provisioned; no administration runtime handler or grant-management API exists. Profile management, email verification, ownership enforcement, CORS, and authentication/registration rate limiting are not implemented.
 
 ## Error Handling
 

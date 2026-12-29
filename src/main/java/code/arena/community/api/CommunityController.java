@@ -4,6 +4,9 @@ import code.arena.community.api.dto.CommentResponse;
 import code.arena.community.api.dto.CreateCommentRequest;
 import code.arena.community.api.dto.CreateSharedSolutionRequest;
 import code.arena.community.api.dto.SharedSolutionResponse;
+import code.arena.auth.security.AccountPrincipal;
+import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,13 +25,17 @@ public interface CommunityController {
     @PostMapping("/comments")
     CommentResponse addComment(
             @PathVariable UUID problemId,
-            @RequestBody CreateCommentRequest request);
+            @AuthenticationPrincipal AccountPrincipal principal,
+            @Valid @RequestBody CreateCommentRequest request);
 
     @GetMapping("/solutions")
-    List<SharedSolutionResponse> getSolutions(@PathVariable UUID problemId);
+    List<SharedSolutionResponse> getSolutions(
+            @PathVariable UUID problemId,
+            @AuthenticationPrincipal AccountPrincipal principal);
 
     @PostMapping("/solutions")
     SharedSolutionResponse shareSolution(
             @PathVariable UUID problemId,
-            @RequestBody CreateSharedSolutionRequest request);
+            @AuthenticationPrincipal AccountPrincipal principal,
+            @Valid @RequestBody CreateSharedSolutionRequest request);
 }

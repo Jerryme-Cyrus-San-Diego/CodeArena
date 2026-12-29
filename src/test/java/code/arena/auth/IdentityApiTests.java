@@ -2,11 +2,19 @@ package code.arena.auth;
 
 import code.arena.account.domain.Account;
 import code.arena.account.persistence.AccountRepository;
+import code.arena.administration.domain.AdminPermission;
+import code.arena.administration.domain.AdminPermissionGrant;
+import code.arena.administration.domain.AuditRecord;
+import code.arena.administration.persistence.AdminPermissionGrantRepository;
+import code.arena.administration.persistence.AuditRecordRepository;
+import code.arena.auth.application.AccountUserDetailsService;
 import code.arena.auth.domain.PasswordResetToken;
 import code.arena.auth.persistence.PasswordResetTokenRepository;
+import code.arena.auth.security.AccountPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -15,7 +23,9 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -33,6 +43,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -67,6 +78,18 @@ class IdentityApiTests {
     private PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Autowired
+    private AdminPermissionGrantRepository adminPermissionGrantRepository;
+
+    @Autowired
+    private AccountUserDetailsService accountUserDetailsService;
+
+    @Autowired
+    private AuditRecordRepository auditRecordRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -78,6 +101,8 @@ class IdentityApiTests {
     @BeforeEach
     void clearDatabase() {
         passwordResetTokenRepository.deleteAll();
+        adminPermissionGrantRepository.deleteAll();
+        jdbcTemplate.update("DELETE FROM arena_audit_record");
         accountRepository.deleteAll();
         reset(javaMailSender);
     }
@@ -132,7 +157,8 @@ class IdentityApiTests {
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registrationJson("ArenaUser", "second@example.com", PASSWORD)))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CONFLICT"));
     }
 
     @Test
@@ -172,7 +198,7 @@ class IdentityApiTests {
 
     @Test
     void authenticatesByUsernameOrEmailAndInvalidatesSessionOnLogout() throws Exception {
-        register("arenauser", "arena@example.com", PASSWORD);
+        Account account = register("arenauser", "arena@example.com", PASSWORD);
         MockHttpSession anonymousSession = new MockHttpSession();
 
         MvcResult login = mockMvc.perform(post("/api/v1/auth/login")
@@ -185,10 +211,15 @@ class IdentityApiTests {
 
         MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
         assertNotNull(session);
+        SecurityContext securityContext = (SecurityContext) session.getAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        assertNotNull(securityContext);
+        assertNull(((AccountPrincipal) securityContext.getAuthentication().getPrincipal()).getPassword());
 
         mockMvc.perform(get("/api/v1/auth/session").session(session))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("arenauser"));
+                .andExpect(jsonPath("$.username").value("arenauser"))
+                .andExpect(jsonPath("$.id").value(account.getId().toString()));
 
         mockMvc.perform(post("/api/v1/auth/logout")
                         .session(session)
@@ -198,6 +229,52 @@ class IdentityApiTests {
 
         mockMvc.perform(get("/api/v1/auth/session"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loadsOnlyExplicitAdministrativePermissionAuthorities() throws Exception {
+        Account account = register("arenauser", "arena@example.com", PASSWORD);
+
+        AccountPrincipal regularPrincipal = (AccountPrincipal) accountUserDetailsService
+                .loadUserByUsername("arenauser");
+        assertTrue(regularPrincipal.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_USER")));
+        assertTrue(regularPrincipal.getAuthorities().stream()
+                .noneMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")));
+
+        jdbcTemplate.update("UPDATE arena_account SET role = 'ADMIN' WHERE id = ?", account.getId());
+        AccountPrincipal roleOnlyAdmin = (AccountPrincipal) accountUserDetailsService
+                .loadUserByUsername("arenauser");
+        assertTrue(roleOnlyAdmin.getAuthorities().stream()
+                .noneMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")));
+
+        adminPermissionGrantRepository.save(
+                new AdminPermissionGrant(account, AdminPermission.MODERATION, Instant.now()));
+        AccountPrincipal moderatorPrincipal = (AccountPrincipal) accountUserDetailsService
+                .loadUserByUsername("arenauser");
+
+        assertTrue(moderatorPrincipal.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("MODERATION")));
+        assertTrue(moderatorPrincipal.getAuthorities().stream()
+                .noneMatch(authority -> authority.getAuthority().equals("CONTEST_MANAGEMENT")));
+    }
+
+    @Test
+    void persistsAuditRecordsWithTheirActorAndReason() throws Exception {
+        Account actor = register("moderator", "moderator@example.com", PASSWORD);
+        auditRecordRepository.save(new AuditRecord(
+                actor, "ACCOUNT_WARNED", "ACCOUNT", "target-account", "Repeated abuse", Instant.now()));
+
+        assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM arena_audit_record", Integer.class));
+        assertEquals("moderator", jdbcTemplate.queryForObject(
+                """
+                        SELECT account.username
+                        FROM arena_audit_record audit_entry
+                        JOIN arena_account account ON account.id = audit_entry.actor_account_id
+                        """,
+                String.class));
+        assertEquals("Repeated abuse", jdbcTemplate.queryForObject(
+                "SELECT reason FROM arena_audit_record", String.class));
     }
 
     @Test
@@ -271,7 +348,17 @@ class IdentityApiTests {
     @Test
     void resetsPasswordWithHashedSingleUseToken() throws Exception {
         register("arenauser", "arena@example.com", PASSWORD);
+        MvcResult login = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson("arenauser", PASSWORD)))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        MockHttpSession authenticatedSession = (MockHttpSession) login.getRequest().getSession(false);
+        assertNotNull(authenticatedSession);
+
         mockMvc.perform(post("/api/v1/auth/password-recovery")
+                        .session(authenticatedSession)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ARENA@example.com\"}"))
@@ -285,6 +372,7 @@ class IdentityApiTests {
         assertTrue(storedToken.getExpiresAt().isAfter(Instant.now()));
 
         mockMvc.perform(post("/api/v1/auth/password-reset")
+                        .session(authenticatedSession)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"" + rawToken + "\",\"newPassword\":\"new-correct-password\"}"))
@@ -293,6 +381,8 @@ class IdentityApiTests {
         Account account = accountRepository.findByUsernameIgnoreCase("arenauser").orElseThrow();
         assertTrue(passwordEncoder.matches("new-correct-password", account.getPasswordHash()));
         assertTrue(passwordResetTokenRepository.findAll().isEmpty());
+        mockMvc.perform(get("/api/v1/auth/session").session(authenticatedSession))
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(post("/api/v1/auth/password-reset")
                         .with(csrf())

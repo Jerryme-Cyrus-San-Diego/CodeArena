@@ -6,22 +6,25 @@ Provide explicitly authorized and auditable moderation and administrative operat
 
 ## Scope
 
-The planned module covers challenge review, account moderation, contest facilitation, reported-content review, platform-content management, warnings, suspension/bans, and moderation history.
+The module defines scoped administrative permission grants and append-only audit-record persistence. Runtime grant management and moderation operations remain planned; the broader target includes challenge review, account moderation, contest facilitation, reported-content review, platform-content management, warnings, suspension/bans, and moderation history.
 
 ## Responsibilities
 
-- Enforce explicitly defined administrative permissions.
+- Define and persist explicit administrative permissions and expose them as authentication authorities.
+- Persist immutable audit records for administrative actions.
 - Review, approve, or reject user-proposed challenges and retain review feedback.
 - Manage moderation operations and preserve their audit history.
 - Coordinate administrative actions with the owning domain module.
 
 ## Domain Model
 
-Planned concepts include administrative permission, review decision, moderation action, report, and audit record. Account defines a `USER`/`ADMIN` role, but permission scopes and audit entities are not implemented.
+Implemented concepts are `AdminPermission` (`PROBLEM_REVIEW`, `CONTEST_MANAGEMENT`, `MODERATION`), `AdminPermissionGrant`, and immutable `AuditRecord`. The moderation action and report contracts remain scaffolds. Account defines a `USER`/`ADMIN` marker, but that role alone does not provide a scoped permission.
 
 ## Business Rules
 
 - Administrative actions require explicit permission and must be auditable.
+- Granting one permission does not grant the other administrative capabilities.
+- Audit records capture actor, action, target type and identifier, reason, and occurrence time. The application persistence interface supports insertion only; Hibernate treats records as immutable.
 - Administrative privileges do not imply ownership of all user resources.
 - Modifications to user-created test cases and hints follow an explicit policy, including author permission where required.
 - Review decisions preserve status and feedback.
@@ -36,15 +39,15 @@ Planned concepts include administrative permission, review decision, moderation 
 
 ## Public Interfaces
 
-`AdministrationController`, moderation DTOs, and `AdministrationService` outline a proposed moderation-action contract. The controller is an annotated interface, not a registered Spring MVC handler; no service implementation, permission policy, or audit event is implemented. Planned interfaces must not bypass the owning modules' authorization rules.
+`AdministrationController`, moderation DTOs, and `AdministrationService` outline a proposed moderation-action contract. The controller is an annotated interface, not a registered Spring MVC handler. Its proposed action requires `MODERATION`, accepts the authenticated `AccountPrincipal`, and validates its request. No service implementation, grant-management API, or moderation action is available.
 
 ## Database Design
 
-Report and moderation repository interfaces are persistence ports only. No JPA adapters or administration/review/audit tables exist. Audit actor, affected resource, action, timestamp, and outcome fields remain to be defined.
+Migration `V2__create_administration_security_tables.sql` creates `arena_admin_permission` and `arena_audit_record`. Permission grants have a unique `(account_id, permission)` constraint and a permission check constraint. Audit records reference their actor with delete restriction and have actor/time and target/time indexes. No report/moderation JPA adapters or review tables exist.
 
 ## Security
 
-Administrative access must use explicit authorization and least privilege. Role assignment cannot be performed through public registration. Resource ownership remains distinct from administrative capabilities.
+Administrative access must use explicit authorization and least privilege. Authentication loads only persisted scoped grants; the account `ADMIN` marker is not mapped to a broad `ROLE_ADMIN` authority. The first grants are provisioned manually in the database. Public registration cannot grant permissions. Resource ownership remains distinct from administrative capabilities.
 
 ## Failure Handling
 
@@ -52,8 +55,8 @@ Unauthorized actions must be rejected at the backend. Audit persistence failures
 
 ## Testing
 
-Future tests must cover permission boundaries, role provisioning, ownership isolation, review transitions, and audit creation and failure handling.
+Tests cover explicit permission loading, role-only denial, method-level authorization, and audit persistence against H2 and PostgreSQL. Future tests must cover grant administration, ownership isolation, review transitions, and audit failure handling.
 
 ## Implementation Status
 
-**Scaffolded, behavior planned.** Report/moderation records, repository ports, DTOs, service contract, and proposed controller interface exist. The account role enum exists under `code.arena.account`, but administrative provisioning, authorization policies, moderation operations, and audit records are not implemented.
+**Partially implemented.** Scoped grant and immutable audit-record entities, migrations, repositories, authentication-authority loading, and a protected moderation controller contract exist. Grant provisioning is manual; the moderation controller has no runtime implementation, and report/review workflows and audit-writing use cases remain planned.

@@ -11,3 +11,5 @@
 | [ADR-0007](ADR-0007-session-based-authentication.md) | Server-managed session authentication | Accepted |
 | [ADR-0008](ADR-0008-credential-and-recovery-handling.md) | Credential and recovery-token handling | Accepted |
 | [ADR-0009](ADR-0009-domain-module-contract-scaffolding.md) | Feature-first domain-module contract scaffolding | Accepted |
+| [ADR-0010](ADR-0010-scoped-administration-and-audit.md) | Scoped administrative permissions and append-only audit records | Accepted |
+| [ADR-0011](ADR-0011-local-session-revocation.md) | Local session revocation after password reset | Accepted |

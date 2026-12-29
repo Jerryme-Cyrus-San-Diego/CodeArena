@@ -17,3 +17,6 @@
 - Added compile-ready structural contracts for SRS domain modules, an entity/layer outline, proposed API route documentation, and explicit scaffold-only status; no non-identity runtime endpoints or schema were added.
 - Removed a conflicting duplicate set of legacy domain-layer files found during full-project compilation; the feature-first scaffold layout now compiles without adding speculative runtime behavior.
 - Replaced hand-written domain-model accessors with Lombok getters/setters while preserving getter-only access for Account and password-reset tokens.
+- Mapped identity exceptions to shared Problem Details, allowed servlet error dispatch, exposed account UUIDs through the authentication principal, and invalidated locally registered sessions after committed password resets.
+- Added scoped administrative permission grants, immutable audit-record persistence, and least-privilege authority loading; runtime grant management and moderation handlers remain planned.
+- Added principal and validation requirements to protected controller contracts, documented pagination conventions, aligned RabbitMQ environment variables, and added PostgreSQL Testcontainers coverage in CI.
