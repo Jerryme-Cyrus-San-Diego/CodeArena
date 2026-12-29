@@ -5,6 +5,9 @@ spring:
     url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/code_arena}
     username: ${DB_USER}
     password: ${DB_PASS}
+  mvc:
+    problemdetails:
+      enabled: true
   jpa:
     open-in-view: false
     hibernate:
