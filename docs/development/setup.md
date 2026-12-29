@@ -26,5 +26,8 @@ Run tests:
 .\mvnw.cmd test
 ```
 
-Tests use an in-memory H2 PostgreSQL-compatible database and do not require Docker. Flyway is disabled in tests.
+Tests activate the `test` profile, which overrides database settings with an in-memory H2 PostgreSQL-compatible database; Flyway is disabled and Docker is not required. Main application security settings remain active under this profile.
 
+## Local Session Cookie
+
+The session cookie is `Secure` by default. To test a future browser session over local plain HTTP, set `SESSION_COOKIE_SECURE=false` in the local process environment. Do not use this override outside local development; HTTPS deployments must retain the secure-cookie setting.
