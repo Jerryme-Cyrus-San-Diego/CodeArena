@@ -8,4 +8,4 @@
 | [ADR-0004](ADR-0004-rabbitmq.md) | RabbitMQ for judging jobs | Accepted |
 | [ADR-0005](ADR-0005-redis.md) | Redis for distributed temporary state | Accepted |
 | [ADR-0006](ADR-0006-flyway.md) | Flyway database migrations | Accepted |
-
+| [ADR-0007](ADR-0007-session-based-authentication.md) | Server-managed session authentication | Accepted |

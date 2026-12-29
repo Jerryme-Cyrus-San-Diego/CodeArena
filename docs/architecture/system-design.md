@@ -21,3 +21,8 @@
 
 Docker Compose provides local PostgreSQL, Redis, and RabbitMQ services. The Spring application uses environment variables with local development defaults.
 
+## Security Baseline
+
+The Spring Security filter chain requires authentication for every route and retains CSRF protection. It uses server-managed sessions with session-fixation protection; session cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` by default. Unauthenticated API requests receive HTTP 401. Security response headers include a restrictive Content Security Policy, frame denial, and a strict-origin referrer policy.
+
+No login or account store exists yet. Until the Identity module supplies one, the placeholder user lookup rejects all identities and no implicit development account is created. Role definitions, ownership enforcement, CORS, rate limiting, and cross-instance session storage are not implemented.

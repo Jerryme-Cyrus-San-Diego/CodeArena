@@ -13,5 +13,4 @@ CodeArena is a Spring Boot modular monolith with independent judging infrastruct
 - Community owns discussions, hints, and solutions.
 - Administration owns moderation and auditable administrative actions.
 
-The initial implementation is on the `chore/project-foundation` branch. Domain modules are planned and not yet implemented.
-
+Shared Spring Security configuration protects the application boundary. The domain modules and their resource-specific authorization policies are planned and not yet implemented.
