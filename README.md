@@ -10,7 +10,7 @@ A competitive programming platform that encourages programmers to improve their 
 
 ## Features
 
-The sections below describe the product scope in the SRS; they are not a claim that every feature is currently implemented. See the [implementation checklist](docs/implementation-checklist.md) for verified status.
+The sections below describe the product scope in the SRS; they are not a claim that every feature is currently implemented. See the [implementation checklist](docs/implementation-checklist.md) for verified implementation status.
 
 ### Problem-Solving
 - Browse and solve algorithmic and data-structure problems
@@ -117,7 +117,7 @@ The application follows a modular monolith pattern with clear boundaries:
 
 ## Current Status
 
-Implemented: the Spring Boot foundation, PostgreSQL/Flyway-backed account persistence, account registration, session authentication/logout, CSRF bootstrap, email password recovery, and shared Problem Details handling. Other domain modules contain compile-ready structural contracts only; they have no runtime endpoints, service implementations, persistence adapters, or migrations. See the [implementation checklist](docs/implementation-checklist.md) for SRS status and [domain entity outline](docs/domain-entity-outline.md) for proposed boundaries and unresolved decisions.
+Implemented: the Spring Boot foundation, PostgreSQL/Flyway-backed account persistence, account registration, session authentication/logout, CSRF bootstrap, email password recovery, shared Problem Details handling, and scoped administration permission/audit persistence. Administration grant-management and moderation handlers, along with other domain runtime features, remain planned. See the [implementation checklist](docs/implementation-checklist.md) for SRS status and [domain entity outline](docs/domain-entity-outline.md) for proposed boundaries and unresolved decisions.
 
 The system follows these development phases:
 
@@ -200,6 +200,7 @@ mvn verify
 ## Documentation
 
 - **[Software Requirements Specification (SRS)](docs/specs.md)** - Detailed requirements and features
+- **[Implementation Checklist](docs/implementation-checklist.md)** - Completion status for all SRS requirements
 - **[Architecture Overview](docs/architecture/overview.md)** - System architecture reference
 - **[Database Schema](docs/database/schema.md)** - Database design and relationships
 - **[API Contracts](docs/api/api-contracts.md)** - API specifications
