@@ -254,6 +254,40 @@ class ProblemApiTests {
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString(HIDDEN_INPUT))));
 
+        mockMvc.perform(post("/api/v1/problems")
+                        .session(authorSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(problemJson("Bad", HIDDEN_INPUT)
+                                .replace("\"timeLimitMillis\":2000", "\"timeLimitMillis\":0")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/problems")
+                        .session(authorSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(problemJson("Bad", HIDDEN_INPUT)
+                                .replace("\"memoryLimitBytes\":268435456", "\"memoryLimitBytes\":-1")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/problems")
+                        .session(authorSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(problemJson("Bad", HIDDEN_INPUT)
+                                .replace("\"hiddenTestCases\":[{\"input\":\"" + HIDDEN_INPUT
+                                        + "\",\"expectedOutput\":\"" + HIDDEN_OUTPUT + "\"}]",
+                                        "\"hiddenTestCases\":[]")))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString(HIDDEN_INPUT))));
+
+        mockMvc.perform(get("/api/v1/problems")
+                        .session(authorSession)
+                        .param("page", "-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/problems")
+                        .session(authorSession)
+                        .param("size", "0"))
+                .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/v1/problems")
                         .session(authorSession)
                         .param("size", "101"))
@@ -262,6 +296,51 @@ class ProblemApiTests {
                         .session(authorSession)
                         .param("difficulty", "impossible"))
                 .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/problems")
+                        .session(authorSession)
+                        .param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(100));
+    }
+
+    @Test
+    void keepsRejectedReviewPendingWhenFeedbackIsInvalidAndRejectsDuplicateSubmission() throws Exception {
+        MockHttpSession authorSession = registerAndLogin("author", "author@example.com");
+        MvcResult created = mockMvc.perform(post("/api/v1/problems")
+                        .session(authorSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(problemJson("Array sum")))
+                .andExpect(status().isOk())
+                .andReturn();
+        UUID problemId = UUID.fromString(jsonPathValue(created, "id"));
+        MockHttpSession reviewerSession = createReviewerSession();
+
+        mockMvc.perform(post("/api/v1/problems/" + problemId + "/submit-for-review")
+                        .session(authorSession)
+                        .with(csrf()))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/problems/" + problemId + "/submit-for-review")
+                        .session(authorSession)
+                        .with(csrf()))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/v1/admin/problems/" + problemId + "/reviews")
+                        .session(reviewerSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"decision\":\"REJECT\",\"feedback\":\"   \"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/admin/problems/" + problemId + "/reviews")
+                        .session(reviewerSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"decision\":null,\"feedback\":\"feedback\"}"))
+                .andExpect(status().isBadRequest());
+
+        assertEquals(ProblemPublicationStatus.PENDING_REVIEW,
+                problemRepository.findById(problemId).orElseThrow().getPublicationStatus());
+        assertEquals(0, problemReviewRepository.count());
+        assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM arena_audit_record", Integer.class));
     }
 
     @Test

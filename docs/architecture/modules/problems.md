@@ -106,10 +106,11 @@ as server errors; review/audit changes roll back together.
 
 `ProblemApiTests` covers authoring and publication, hidden-case isolation,
 review and archive permissions, rejection/resubmission history, immutability,
-validation, pagination, and anonymous access. PostgreSQL Testcontainers
-coverage verifies migration/persistence and a create-review-publish flow,
-including hidden-case non-disclosure and audit persistence when Docker is
-available.
+invalid rejection feedback and null decisions, duplicate submission, invalid
+resource limits, empty hidden-case lists, pagination boundaries, and anonymous
+access. PostgreSQL Testcontainers coverage verifies migration/persistence and a
+create-review-publish flow, including hidden-case non-disclosure and audit
+persistence when Docker is available.
 
 ## Implementation Status
 
