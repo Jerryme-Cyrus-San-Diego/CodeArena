@@ -5,17 +5,23 @@
 - Spring Boot modular monolith: Web API, domain packages, persistence, and authentication. The implemented authentication vertical is grouped under `code.arena.auth`; shared error handling is under `code.arena.shared.exception`.
 - PostgreSQL: authoritative business data.
 - Redis: distributed rate-limit state and performance-sensitive temporary state.
-- RabbitMQ: judging and asynchronous event delivery.
-- Judging workers: independent, isolated execution environments for untrusted Java submissions.
+- RabbitMQ: durable asynchronous judging jobs and dead-letter queue.
+- Judging workers: separate non-web Spring process, enabled with the `judging-worker` profile; Linux/Docker with gVisor and the selected Java 21 image is required for real execution.
 
 ## Submission Flow
 
-1. The API validates and persists a submission.
-2. The submission service publishes a judging job.
-3. A worker compiles and executes the submission in an isolated environment.
-4. The worker reports a result.
-5. The submission and judging records are updated.
-6. Contest and leaderboard projections are updated as required.
+1. The authenticated API validates Java source and published-problem eligibility.
+2. One PostgreSQL transaction stores immutable source and a versioned outbox row.
+3. The API-process publisher sends a persistent job to RabbitMQ and marks the outbox row published.
+4. A separate `judging-worker` process claims only the current queued dispatch version, then compiles and evaluates test cases in Linux Docker containers using gVisor (`runsc`).
+5. The worker persists per-test results, final verdict, and available metrics. Duplicate/stale jobs are no-ops.
+6. Infrastructure failure or an expired lease creates a new dispatch version for bounded retry; exhausted retries produce `FAILED` / `INTERNAL_ERROR`.
+
+The initial judge accepts a complete Java 21 `Main` program and compares
+whitespace-separated output tokens exactly. The gVisor runtime disables
+network access and limits filesystem, privileges, CPU, memory, process count,
+execution time, and captured output. The API returns source-free summaries;
+only the owner detail endpoint returns source.
 
 ## Deployment
 
@@ -49,8 +55,11 @@ require a replacement problem.
 Identity registration, authentication, session logout, CSRF bootstrap, and
 email-based account recovery are implemented. Users profile read/update and
 public profile reads are implemented with persistence. Problems is implemented
-as a runtime author/review/publication vertical slice; judging-worker access and
-submission-attempt integration remain planned. Administration has scoped
+as a runtime author/review/publication vertical slice. Submissions exposes
+owner-scoped Java submission, history, and source-detail APIs, with a
+transactional outbox. Judging has worker orchestration, retry/lease recovery,
+and a gVisor-backed sandbox adapter; actual Linux gVisor, RabbitMQ, and
+PostgreSQL infrastructure verification remains outstanding. Administration has scoped
 permission and audit persistence but no runtime moderation workflow. Other
 feature packages contain compile-ready domain and layer contracts only:
 repository interfaces are ports, controller interfaces describe proposed

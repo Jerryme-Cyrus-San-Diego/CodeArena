@@ -67,9 +67,35 @@ include them. A rejected problem may be edited and resubmitted. Published
 problems are immutable, and only published problems can be archived. Review
 records are retained per decision and rejection requires nonblank feedback.
 
+## Submission API
+
+All submission routes require an authenticated session. `POST` also requires
+CSRF. The author is always taken from `AccountPrincipal`; clients cannot pass
+an author account ID. Only Java submissions to published problems are
+accepted. Source must be a complete Java program with a `Main` entry class and
+is limited to 131,072 UTF-8 bytes by default.
+
+| Method/path | Access | Request | Success | Failure |
+|---|---|---|---|---|
+| `POST /api/v1/submissions` | Authenticated + CSRF | `{problemId,sourceCode,language:"JAVA"}` | 202, source-free queued submission summary | 400 invalid language/source; 401 anonymous; 403 CSRF; 404 missing or unpublished problem |
+| `GET /api/v1/submissions?page=0&size=20` | Authenticated | Zero-based page, size 1–100 | 200, `{items,page,size,totalElements,totalPages}`; summaries omit source | 400 invalid pagination; 401 anonymous |
+| `GET /api/v1/submissions/{submissionId}` | Authenticated | UUID path variable | 200, owner detail including source | 401 anonymous; 404 missing or non-owned submission |
+
+The initial response and history include ID, problem ID, language, submitted
+time, status, verdict, and available execution/memory metrics. Judging runs
+asynchronously; metrics and verdict are absent until available. Participant
+verdicts include accepted, wrong answer, compilation/runtime errors, and time
+or memory limit exceeded. An exhausted infrastructure retry is represented as
+`FAILED` / `INTERNAL_ERROR`, not a participant code error.
+
 ## Other Proposed Domain-Module Contracts
 
-Except for the implemented Users profile and Problems routes above, the following annotated controller interfaces and DTOs are compile-time scaffolds only. They are not registered Spring MVC handlers: there are no controller implementations, service implementations, or persistence adapters for these modules. Paths and payloads are proposed contracts, not available runtime endpoints or settled API requirements.
+Except for the implemented Users profile, Problems, and Submissions routes
+above, the following annotated controller interfaces and DTOs are compile-time
+scaffolds only. They are not registered Spring MVC handlers: there are no
+controller implementations, service implementations, or persistence adapters
+for these modules. Paths and payloads are proposed contracts, not available
+runtime endpoints or settled API requirements.
 
 | Module | Proposed method/path | Intended operation |
 |---|---|---|
@@ -77,9 +103,6 @@ Except for the implemented Users profile and Problems routes above, the followin
 | Contests | `GET /api/v1/contests/{contestId}` | Read contest details |
 | Contests | `POST /api/v1/contests` | Create a contest |
 | Participation | `POST /api/v1/contests/{contestId}/registrations` | Register for a contest |
-| Submissions | `POST /api/v1/submissions` | Submit source code |
-| Submissions | `GET /api/v1/submissions` | Read the caller's submission history |
-| Submissions | `GET /api/v1/submissions/{submissionId}` | Read an owned submission |
 | Leaderboard | `GET /api/v1/contests/{contestId}/leaderboard` | Read contest standings |
 | Community | `GET /api/v1/problems/{problemId}/comments` | Read problem comments |
 | Community | `POST /api/v1/problems/{problemId}/comments` | Create a problem comment |
@@ -88,7 +111,12 @@ Except for the implemented Users profile and Problems routes above, the followin
 | Administration | `POST /api/v1/admin/moderation/actions` | Request a moderation action |
 | Notifications | `GET /api/v1/notifications` | Read notifications for the caller |
 
-Judging exposes only internal job/result DTOs and an application-service contract; it has no participant-facing CRUD controller. Resource-specific authorization rules, per-endpoint validation details, error mappings, and response semantics for proposed routes remain to be defined before runtime implementation. Profile fields and profile endpoints belong to Users, not Identity/Auth.
+Judging exposes only internal job/result DTOs and an application-service
+contract; it has no participant-facing CRUD controller. Resource-specific
+authorization rules, per-endpoint validation details, error mappings, and
+response semantics for proposed routes remain to be defined before runtime
+implementation. Profile fields and profile endpoints belong to Users, not
+Identity/Auth.
 
 ### Authorization and Pagination Conventions for Future Runtime APIs
 

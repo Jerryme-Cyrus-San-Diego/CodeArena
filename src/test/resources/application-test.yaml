@@ -10,3 +10,6 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+codearena:
+  judging:
+    outbox-poll-interval-ms: 3600000

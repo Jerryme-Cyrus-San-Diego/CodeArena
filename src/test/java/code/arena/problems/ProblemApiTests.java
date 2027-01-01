@@ -69,6 +69,10 @@ class ProblemApiTests {
 
     @BeforeEach
     void clearDatabase() {
+        jdbcTemplate.update("DELETE FROM arena_test_case_result");
+        jdbcTemplate.update("DELETE FROM arena_judging_attempt");
+        jdbcTemplate.update("DELETE FROM arena_judging_outbox");
+        jdbcTemplate.update("DELETE FROM arena_submission");
         jdbcTemplate.update("DELETE FROM arena_problem_review");
         jdbcTemplate.update("DELETE FROM arena_problem_hint");
         jdbcTemplate.update("DELETE FROM arena_problem_test_case");
@@ -95,6 +99,12 @@ class ProblemApiTests {
         Account author = accountRepository.findByUsernameIgnoreCase("author").orElseThrow();
 
         mockMvc.perform(get("/api/v1/problems/" + problemId).session(authorSession))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/v1/submissions")
+                        .session(authorSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(submissionJson(problemId)))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(post("/api/v1/problems/" + problemId + "/submit-for-review")
@@ -136,6 +146,28 @@ class ProblemApiTests {
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString(HIDDEN_INPUT))));
+
+        MvcResult submitted = mockMvc.perform(post("/api/v1/submissions")
+                        .session(authorSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(submissionJson(problemId)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("QUEUED"))
+                .andExpect(jsonPath("$.sourceCode").doesNotExist())
+                .andReturn();
+        UUID submissionId = UUID.fromString(jsonPathValue(submitted, "id"));
+        mockMvc.perform(get("/api/v1/submissions").session(authorSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(submissionId.toString()))
+                .andExpect(jsonPath("$.items[0].sourceCode").doesNotExist());
+        mockMvc.perform(get("/api/v1/submissions/" + submissionId).session(authorSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sourceCode").value("public class Main { public static void main(String[] args) { System.out.println(\"ok\"); } }"));
+        mockMvc.perform(get("/api/v1/submissions/" + submissionId)
+                        .session(registerAndLogin("other", "other@example.com")))
+                .andExpect(status().isNotFound());
+        assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM arena_judging_outbox", Integer.class));
 
         assertEquals(1, problemReviewRepository.findByProblemIdOrderByCreatedAtAsc(problemId).size());
         assertEquals(1, jdbcTemplate.queryForObject(
@@ -398,6 +430,12 @@ class ProblemApiTests {
 
     private static String problemJson(String title) {
         return problemJson(title, HIDDEN_INPUT);
+    }
+
+    private static String submissionJson(UUID problemId) {
+        return """
+                {"problemId":"%s","sourceCode":"public class Main { public static void main(String[] args) { System.out.println(\\\"ok\\\"); } }","language":"JAVA"}
+                """.formatted(problemId);
     }
 
     private static String problemJson(String title, String hiddenInput) {

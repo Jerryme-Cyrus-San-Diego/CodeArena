@@ -105,8 +105,9 @@ review history. Each review round is a separate retained row.
 
 Review/archive operations insert into the Administration-owned
 `arena_audit_record` within the same transaction. The schema contains no
-hidden-case encryption or separate judging-worker access mechanism; worker
-integration remains future work.
+hidden-case encryption or separate database identity for the judging worker.
+Hidden cases are available to trusted worker application code; deployment must
+isolate worker credentials and network access.
 
 
 ## Implemented User Profile Table
@@ -122,9 +123,48 @@ integration remains future work.
 
 The one-to-one profile/account relationship uses `account_id` as the profile primary key. Profiles are inserted on first read or update, not at registration. Database defaults document the initial values; the application initializes display name from the account username.
 
+## Implemented Submission and Judging Tables
+
+`V5__create_submission_judging_tables.sql` creates:
+
+### `arena_submission`
+
+Stores immutable source and author/problem/language/time fields, plus lifecycle
+state, final verdict, optional execution metrics, dispatch version, lease
+expiry, and an optimistic-lock version. Language is constrained to `JAVA`;
+status and verdict values are check-constrained. Account and Problem deletion
+are restricted while submissions exist. An `(author_account_id, submitted_at
+DESC, id)` index supports owner history; `(status, lease_expires_at)` supports
+stale-lease recovery.
+
+### `arena_judging_outbox`
+
+Stores an event ID, submission ID, dispatch version, creation time, and
+optional publish time. The `(submission_id, dispatch_version)` pair is
+unique; deleting a submission cascades to outbox rows. An index on
+`(published_at, created_at)` supports pending-event polling.
+
+### `arena_judging_attempt`
+
+Stores an attempt ID, submission ID, positive attempt number, state, and start
+and completion timestamps. The attempt number is unique per submission;
+deleting a submission cascades to its attempts.
+
+### `arena_test_case_result`
+
+Stores a result ID, attempt ID, test-case ID, verdict, optional execution and
+memory metrics, and completion time. Each attempt/test-case pair is unique.
+Deleting an attempt cascades to results; deleting a Problem test case is
+restricted while results refer to it.
+
+Submissions and their initial outbox events are inserted in one transaction.
+Dispatch versions and worker leases provide idempotent claims and bounded
+recovery. Result rows contain test-case identifiers and verdict/metrics, not
+test inputs or expected outputs.
+
 ## Remaining Domain Scaffolding
 
-Contests, Participation, Submissions, Judging, Leaderboard, Community,
-moderation/reports, and Notifications remain planned and have no corresponding
-tables. Their data model and persistence ownership must be finalized before
-schema implementation; see the [domain entity outline](../domain-entity-outline.md).
+Contests, Participation, Leaderboard, Community, moderation/reports, and
+Notifications remain planned and have no corresponding tables. Their data
+model and persistence ownership must be finalized before schema
+implementation; see the [domain entity outline](../domain-entity-outline.md).

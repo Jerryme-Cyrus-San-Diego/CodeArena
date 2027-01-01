@@ -2,59 +2,67 @@
 
 ## Purpose
 
-Orchestrate independent and isolated evaluation of submitted Java programs.
+Coordinate asynchronous evaluation of untrusted Java submissions in an independent worker process and persist authoritative attempt results.
 
 ## Scope
 
-The planned module dispatches judging jobs and coordinates worker results, retries, execution constraints, test-case outcomes, and final verdicts. Arbitrary participant code must execute outside the Spring Boot process.
+The initial implementation evaluates complete Java programs using standard input/output and whitespace-token output comparison. Function-based judging, other languages, contest policy, and participant-facing judging endpoints are not included.
 
 ## Responsibilities
 
-- Define and validate a versioned judging-job/result contract.
-- Dispatch work to independent workers and reconcile outcomes.
-- Manage retries and duplicate delivery idempotently.
-- Retrieve test cases through a controlled Problems interface.
-- Persist or coordinate judging attempts, verdicts, and execution metrics through Submissions.
+- Validate versioned RabbitMQ job metadata and idempotently claim work.
+- Load problem limits and test cases, including hidden cases, for worker-only use.
+- Compile and execute submitted source in the gVisor-configured container runtime.
+- Persist per-test results, total execution time, final verdict, and attempt state.
+- Retry infrastructure failures, renew active leases, and recover expired work.
 
 ## Domain Model
 
-Planned concepts include judging job, judging attempt, test-case result, execution metrics, worker outcome, and verdict. The initial model is standard input/output for complete Java programs; function-based judging is future scope.
+- `JudgingJob`: schema version, submission UUID, and dispatch version.
+- `JudgingAttempt`: attempt number, submission, status (`RUNNING`, `COMPLETED`, `FAILED`), and timestamps.
+- `TestCaseResult`: attempt, test-case ID, participant verdict, resource measurements, and completion time.
+- `JudgingWorkItem`: claimed source, attempt, problem limits, and ordered test cases.
+- `TestCaseVerdict`: `ACCEPTED`, `WRONG_ANSWER`, `TIME_LIMIT_EXCEEDED`, `MEMORY_LIMIT_EXCEEDED`, or `RUNTIME_ERROR`.
+- `JavaSandbox` is the execution port; `GVisorJavaSandbox` is the Linux/Docker adapter.
 
 ## Business Rules
 
-- Evaluate multiple test cases and compare actual and expected output by a documented comparison rule.
-- Enforce configured time and memory limits.
-- A completed submission receives a verdict; worker or infrastructure failure is `INTERNAL_ERROR` only after retries are exhausted.
-- Duplicate delivery must not produce conflicting final results.
-- Hidden test-case contents remain unavailable to participants.
+- A worker claims only a queued submission with the matching dispatch version. Unsupported job schema versions are rejected; duplicate/stale messages do not start another attempt.
+- Attempts are bounded (default 3); active work uses a renewable lease (default 120 seconds). Expired leases are retried or completed as internal failure when the attempt budget is exhausted.
+- Test cases run in their configured order and stop on the first non-accepted verdict.
+- Output comparison splits on whitespace and compares tokens exactly in order; whitespace-only output is equivalent to empty output.
+- Compilation errors are participant verdicts. Docker/gVisor/runtime infrastructure failures are retried and are not reported as compilation/runtime errors for the participant.
+- Hidden test data is supplied to worker internals only and is never included in submission API responses.
 
 ## Dependencies
 
-- Submissions for source, lifecycle, and persisted result updates.
-- Problems for execution limits and controlled hidden-test access.
-- RabbitMQ for asynchronous job delivery.
-- Independent judging workers for compilation and execution.
+- Submissions owns lifecycle, source, dispatch, and final verdict.
+- Problems owns time/memory limits and ordered sample/hidden test-case data.
+- PostgreSQL stores attempts/results; RabbitMQ carries jobs.
+- A Linux Docker host with `runsc` (gVisor) and the configured Java 21 JDK image is required to execute real submissions.
 
 ## Public Interfaces
 
-`JudgingJob` and `JudgingResult` DTOs and a `JudgingService` contract outline the internal dispatch/result boundary. Judging is worker/broker-facing and intentionally has no participant CRUD controller. No queue contract, service implementation, or worker exists; schemas and retry semantics must be defined.
+There is no participant-facing Judging API. `JudgingService` handles internal `JudgingJob` messages, and `JavaSandbox` defines compile/execute/cleanup behavior. The listener is active only with the `judging-worker` profile; the outbox publisher runs in the API process. RabbitMQ exchange, durable queue, routing key, dead-letter topology, message schema, and dispatch-version header are defined in `JudgingMessagingConfiguration`.
 
 ## Database Design
 
-Judging-attempt/result repository interfaces are persistence ports only. No JPA adapters or tables exist. Persistence ownership and relations to submissions and test cases remain to be designed.
+Flyway V5 creates `arena_judging_attempt` and `arena_test_case_result`. Attempt number is unique within a submission. A test-case result is unique for each attempt/test-case pair and references the source Problem test case with delete restriction. Test details remain absent from result/API DTOs. See [database schema](../../database/schema.md).
 
 ## Security
 
-Submitted programs are untrusted. Workers must use isolated, network-disabled execution environments with restricted filesystem access and CPU, memory, and timeout limits. Workers must not access application secrets or shared infrastructure credentials. The application server must never execute participant code.
+The application server never invokes participant code. Worker execution requires Linux and Docker `--runtime=runsc`; containers have no network, a read-only root, read-only source/input mounts, a dedicated writable compile output, dropped capabilities, no-new-privileges, non-root UID, PID/CPU/memory limits, execution timeout, and bounded output capture. Workspaces are temporary and removed after use. Worker deployment must not expose application secrets or Docker socket access to participant code.
+
+The worker Docker daemon/socket remains a trusted privileged infrastructure boundary; gVisor reduces container-kernel exposure but does not eliminate host risk. A real Linux gVisor smoke test is required before production use.
 
 ## Failure Handling
 
-Account for worker crashes, interrupted execution, broker outages, duplicate messages, and stuck jobs. Retry only according to a bounded policy; reconcile interrupted work and distinguish infrastructure failure from participant verdicts.
+Malformed messages are rejected without requeue. Missing submissions and stale dispatches are acknowledged as no-ops. Compilation failures complete with `COMPILATION_ERROR`; output mismatch and execution resource violations produce participant verdicts. Infrastructure errors requeue through a new transactional outbox version, bounded by the attempt count. Expired leases cover worker crashes. Sandbox workspace preparation, Docker startup, stream capture, timeout, and cleanup failures surface as infrastructure errors.
 
 ## Testing
 
-Future tests must cover job contract validation, retries, duplicate delivery, worker failures, verdict calculation, resource-limit enforcement, isolation, and hidden-test non-disclosure.
+`OutputComparatorTests` covers whitespace equivalence, token order/content, and empty output. `JudgingStateServiceTests` covers unsupported schemas and stale dispatch idempotency. H2 context startup validates schema/entity mapping. PostgreSQL/Testcontainers, RabbitMQ delivery/recovery, and Linux gVisor execution tests are still required for operational confidence.
 
 ## Implementation Status
 
-**Scaffolded, behavior planned.** Domain records, repository ports, broker DTOs, and service contract exist. Judging orchestration, queue contracts, isolated workers, and execution are not implemented.
+**Implemented, with infrastructure verification outstanding.** Worker orchestration, attempt/retry/recovery logic, RabbitMQ topology/listener, and the gVisor-backed Java sandbox are present. Real container execution has not been exercised on the Windows development host; Linux/Docker/gVisor CI or deployment verification remains mandatory.

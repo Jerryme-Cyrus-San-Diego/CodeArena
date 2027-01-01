@@ -4,7 +4,7 @@ This checklist tracks implementation against [`specs.md`](specs.md), the source 
 
 **Status key:** `[x]` implemented; `[ ]` outstanding; `[~]` partially implemented; `[Future]` explicitly excluded from the initial release or reserved for a future release.
 
-The domain-foundation scaffolds provide compile-ready contracts for planned modules. Users and Problems have implemented vertical slices; Administration has permission/audit persistence, while remaining module contracts are still scaffolds and do not satisfy their functional feature checkboxes. See the [domain entity outline](domain-entity-outline.md) and [session handoff](session_handoff.md).
+The domain-foundation scaffolds provide compile-ready contracts for planned modules. Users, Problems, Submissions, and Judging have implemented vertical slices; Administration has permission/audit persistence, while other module contracts remain scaffolds. External RabbitMQ and real Linux gVisor verification for judging is outstanding. See the [domain entity outline](domain-entity-outline.md) and [session handoff](session_handoff.md).
 
 ## 0. Project Goals and Scope — SRS Sections 1–2
 
@@ -18,12 +18,12 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Modular-monolith application baseline; no microservice decomposition.
 - [x] Docker Compose definitions for PostgreSQL, Redis, and RabbitMQ.
 - [x] Environment-based PostgreSQL, Redis, RabbitMQ, SMTP, session, and Flyway settings.
-- [x] PostgreSQL schema migration support through Flyway; the identity migration is applied in tests.
+- [x] PostgreSQL schema migration support through Flyway; identity through submission/judging migrations are applied in H2 tests.
 - [x] Test profile uses H2 and runs the Flyway migration with Hibernate schema validation.
 - [x] Shared Spring Problem Details handling, including custom exception status and error-code mapping.
 - [x] Baseline project, architecture, database, API, development, module, and ADR documentation.
 - [ ] Verify Docker Compose services and application startup together in an environment with a working Docker daemon.
-- [~] Establish PostgreSQL Testcontainers coverage for identity, administration, profiles, and problem lifecycle; Redis and RabbitMQ integration tests remain outstanding.
+- [~] Establish PostgreSQL Testcontainers coverage for identity, administration, profiles, problem lifecycle, and submission/outbox persistence; RabbitMQ delivery tests remain outstanding.
 - [x] Add a CI workflow that runs the Maven verification lifecycle, including PostgreSQL Testcontainers.
 
 ## 2. Functional Requirements — SRS Section 3
@@ -59,29 +59,30 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 ### 2.3 Code Editor and Submissions — SRS 3.3
 
 - [ ] Provide an integrated editor with syntax highlighting, formatting, basic editing, and language-specific syntax support.
-- [ ] Accept complete Java program submissions associated with an author and problem.
-- [ ] Persist original source, language, timestamp, unique ID, and evaluation history; never overwrite earlier submissions.
-- [ ] Support multiple attempts for a problem.
-- [ ] Implement submission states: `SUBMITTED`, `QUEUED`, `COMPILING`, `JUDGING`, `COMPLETED`, and `FAILED`.
-- [ ] Implement verdicts: `ACCEPTED`, `WRONG_ANSWER`, `COMPILATION_ERROR`, `TIME_LIMIT_EXCEEDED`, `MEMORY_LIMIT_EXCEEDED`, `RUNTIME_ERROR`, and `INTERNAL_ERROR`.
-- [ ] Ensure completed submissions have verdicts and infrastructure errors are not mislabeled as participant errors.
+- [x] Accept complete Java program submissions associated with an author and published problem; contest submissions remain future work.
+- [x] Persist original source, language, timestamp, unique ID, and evaluation history; never overwrite earlier submissions.
+- [x] Support multiple attempts for a problem.
+- [x] Implement submission states: `SUBMITTED`, `QUEUED`, `COMPILING`, `JUDGING`, `COMPLETED`, and `FAILED`.
+- [x] Implement verdicts: `ACCEPTED`, `WRONG_ANSWER`, `COMPILATION_ERROR`, `TIME_LIMIT_EXCEEDED`, `MEMORY_LIMIT_EXCEEDED`, `RUNTIME_ERROR`, and `INTERNAL_ERROR`.
+- [x] Ensure completed submissions have verdicts and infrastructure errors are not mislabeled as participant errors.
 
 ### 2.4 Automated Judging — SRS 3.4
 
-- [ ] Implement standard-input/output judging for complete Java programs; function-based judging remains future scope.
-- [ ] Validate and persist submissions, publish judging jobs, consume them in independent workers, and persist results and execution metrics.
-- [ ] Evaluate multiple test cases with documented output-comparison rules.
-- [ ] Keep hidden test cases inaccessible to ordinary participants; provide controlled test input to workers.
-- [ ] Enforce CPU, memory, and execution-time limits.
-- [ ] Execute untrusted code outside the Spring Boot process in isolated environments.
-- [ ] Restrict worker filesystem and network access; prevent access to platform secrets and credentials.
-- [ ] Prevent one execution from affecting another and clean up temporary execution resources.
-- [ ] Handle worker failure, interrupted execution, compilation failure, broker failure, and stuck submissions.
-- [ ] Define bounded retry/reconciliation behavior and make duplicate job/result delivery idempotent.
+- [x] Implement standard-input/output judging for complete Java programs; function-based judging remains future scope.
+- [x] Validate and persist submissions, publish judging jobs through a transactional outbox, consume them in independent workers, and persist results and available execution metrics.
+- [x] Evaluate multiple test cases with documented whitespace-token output comparison.
+- [x] Keep hidden test cases out of participant APIs; provide controlled test input to workers.
+- [x] Enforce CPU, memory, and execution-time limits.
+- [x] Execute untrusted code outside the Spring Boot process in Linux Docker containers configured with gVisor.
+- [x] Restrict worker filesystem/network access and container privileges; deployments must keep secrets and Docker-daemon access outside the untrusted execution boundary.
+- [x] Isolate executions and clean up temporary execution resources.
+- [x] Recover worker interruption and expired leases; compilation and runtime infrastructure failures have separate handling.
+- [x] Define bounded retry/reconciliation behavior and make duplicate/stale job delivery idempotent.
+- [ ] Exercise RabbitMQ delivery/recovery and real gVisor execution on Linux; the Windows development host cannot provide this verification.
 
 ### 2.5 Submission History and Progress — SRS 3.5
 
-- [ ] Expose owned submission history, verdicts, timestamps, and available execution-time/memory metrics.
+- [x] Expose owned submission history, verdicts, timestamps, and available execution-time/memory metrics; submission source is returned only from owner detail.
 - [ ] Show solved, attempted-but-unsolved, and failed problems.
 - [ ] Derive solved status only from an `ACCEPTED` submission.
 
@@ -194,7 +195,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Keep the primary application a modular monolith and avoid premature microservices.
 - [x] Keep account persistence separate from auth workflows; use feature-oriented packages.
 - [ ] Implement remaining module boundaries and defined interfaces.
-- [ ] Build judging as an independent worker system; do not execute participant code in the application.
+- [x] Build judging as an independent worker process; do not execute participant code in the application.
 
 ### 4.2 Technology Stack — SRS 5.2
 
@@ -227,10 +228,10 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 
 - [x] PostgreSQL is configured as the primary persistent store; account and recovery tables are migrated.
 - [x] Redis service and Spring configuration are present; no rate-limit/cache/leaderboard implementation exists.
-- [x] RabbitMQ service and Spring configuration are present; no judging messaging contract or consumer exists.
-- [ ] Persist the remaining user, problem, contest, submission, participation, community, judging, and administration data.
-- [ ] Define broker contracts, retry/dead-letter behavior, and idempotent processing.
-- [ ] Implement independent judging workers and their isolated execution environment.
+- [x] RabbitMQ service, connection/template/listener configuration, versioned judging contract, durable queue, dead-letter topology, and worker consumer are implemented; broker integration tests remain outstanding.
+- [x] Persist submission, attempt, and test-case result data; contests, participation, community, and notifications remain outstanding.
+- [x] Define broker contracts, retry/dead-letter behavior, and idempotent processing.
+- [x] Implement an independent Linux judging worker with a gVisor-configured Java sandbox; real runtime smoke verification remains outstanding.
 
 ## 5. Data Integrity and Business Rules — SRS Section 6
 
@@ -259,17 +260,23 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Recovery-event tests verify recipient/token redaction.
 - [x] Problem API tests cover draft/review/publication/rejection/archive, owner and reviewer boundaries, validation, pagination, and hidden-case non-disclosure using H2.
 - [x] PostgreSQL Testcontainers test covers problem persistence, review history, audit writes, and hidden-case non-disclosure when Docker is available.
-- [x] Complete Maven verification on the integrated branch: 45 tests, 0 failures, 0 errors; 2 PostgreSQL Testcontainers tests skipped because Docker is unavailable.
+- [x] Clean Maven verification on this feature branch: 54 tests, 0 failures, 0 errors, including 2 passing PostgreSQL Testcontainers tests.
 - [x] Profile API tests verify CSRF, lazy-creation side effects, and exact maximum display-name and bio lengths.
-- [x] PostgreSQL Testcontainers coverage includes profile visibility, lazy creation, and validation; Docker-backed execution remains required in CI.
+- [x] PostgreSQL Testcontainers coverage includes profile visibility/lazy creation/validation and submission/outbox persistence.
 
 ### Outstanding test requirements
 
+- [x] Test submission API ownership, source redaction, published-problem eligibility, and transactional outbox persistence using H2.
+- [x] Test UTF-8 byte-size boundaries, output-token comparison, unsupported job schema, and stale dispatch idempotency.
+- [x] Test publisher ACK/NACK behavior before marking outbox events published.
+- [x] Add PostgreSQL Testcontainers coverage for submission/outbox persistence and published-problem eligibility.
+- [ ] Add RabbitMQ integration tests for message delivery, retry, and recovery.
+- [ ] Exercise sandbox limits, cleanup, and malicious-code isolation on a Linux gVisor host.
 - [ ] Unit-test contest scoring and tie-breaking.
 - [ ] Unit-test submission state transitions and authorization decisions.
 - [ ] Unit-test validation rules across all domain modules.
 - [ ] Unit-test rate-limit policy calculations.
-- [~] Integration-test PostgreSQL identity/administration, profile, and problem persistence; Redis rate limiting, RabbitMQ processing, submissions, contests, and leaderboard updates remain outstanding.
+- [~] Integration-test PostgreSQL identity/administration, profile, problem, and submission/outbox persistence; RabbitMQ broker integration coverage remains outstanding.
 - [ ] Use Testcontainers for infrastructure-dependent integrations where appropriate.
 - [~] Test cross-user problem access, hidden-test exposure, and `PROBLEM_REVIEW` boundaries; malicious-code isolation and rate-limit bypass remain outstanding.
 - [ ] Test concurrent submissions, leaderboard updates, duplicate messages, contest registration, and rate-limit enforcement.
@@ -293,10 +300,10 @@ These are intentionally not initial-release checklist items:
 
 - [~] **Phase 1 — Requirements and Domain Modeling:** SRS, module boundaries, and a proposed entity/layer outline are documented; compile-ready structural contracts exist, while complete domain models, relationships, and state transitions remain outstanding.
 - [~] **Phase 2 — Project Foundation:** Spring Boot, PostgreSQL configuration, Flyway, Compose, and H2 testing are present; service startup verification and infrastructure-backed tests remain.
-- [~] **Phase 3 — Identity and Problem Management:** account/authentication/recovery, profile management, and the problem author/review/publication slice are implemented; judging integration remains.
+- [x] **Phase 3 — Identity and Problem Management:** account/authentication/recovery, profile management, and the problem author/review/publication slice are implemented.
 - [ ] **Phase 4 — Contest Management:** contest creation, participation, scheduling, and contest problems.
-- [ ] **Phase 5 — Submission Management:** submission creation/persistence/lifecycle and RabbitMQ job processing.
-- [ ] **Phase 6 — Judging Infrastructure:** independent workers, Java compilation/execution, isolation, test evaluation, limits, and verdicts.
+- [~] **Phase 5 — Submission Management:** Java submission creation, persistence/lifecycle, owner-scoped history/details, and outbox-based RabbitMQ dispatch are implemented; broker-backed operational validation remains.
+- [~] **Phase 6 — Judging Infrastructure:** worker orchestration, Java compilation/execution, gVisor isolation, test evaluation, limits, retry, and verdicts are implemented; real Linux gVisor and RabbitMQ verification remains.
 - [ ] **Phase 7 — Leaderboard and Community:** scoring, rankings, discussions, hints, solutions, and challenge review.
 - [~] **Phase 8 — Security and Performance:** auth security baseline exists; rate limiting, caching, optimization, concurrency, security, and load testing remain.
 - [ ] **Phase 9 — Observability and Deployment:** metrics, logging/tracing, dashboards, deployment preparation, and operational procedures.
@@ -304,11 +311,13 @@ These are intentionally not initial-release checklist items:
 ## 9. Architecture Decision Records — SRS Section 10
 
 - [x] Modular monolith versus microservices — ADR-0001.
-- [ ] Standard input/output versus function-based judging — decide before judging implementation; stdin/stdout is the recommended initial model.
+- [x] Standard input/output versus function-based judging — stdin/stdout selected for the initial Java implementation; function-based judging remains future scope (ADR-0015).
 - [x] Asynchronous judging architecture — ADR-0003.
 - [x] RabbitMQ for submission processing — ADR-0004.
+- [x] Transactional outbox and bounded retry/recovery — ADR-0014.
+- [x] gVisor isolation and whitespace-token output comparison — ADR-0015.
 - [x] Redis for distributed rate limiting — ADR-0005.
-- [ ] Isolated execution environments — document and accept a decision before worker implementation.
+- [x] Isolated execution environments — gVisor (`runsc`) is selected for Linux Docker workers (ADR-0015); a real-host smoke test remains required.
 - [ ] Contest scoring and tie-breaking policies — decide and document the exact formula before contest scoring implementation.
-- [ ] Submission retry and failure-recovery strategy — document before production judging integration.
+- [x] Submission retry and failure-recovery strategy — bounded retries, dispatch versions, and leases documented in ADR-0014.
 - [x] PostgreSQL, Flyway, session authentication, and credential/recovery handling — ADR-0002, ADR-0006, ADR-0007, and ADR-0008.

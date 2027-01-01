@@ -101,6 +101,10 @@ class PostgreSqlIntegrationTests {
 
     @BeforeEach
     void clearDatabase() {
+        jdbcTemplate.update("DELETE FROM arena_test_case_result");
+        jdbcTemplate.update("DELETE FROM arena_judging_attempt");
+        jdbcTemplate.update("DELETE FROM arena_judging_outbox");
+        jdbcTemplate.update("DELETE FROM arena_submission");
         problemReviewRepository.deleteAll();
         hintRepository.deleteAll();
         problemTestCaseRepository.deleteAll();
@@ -241,6 +245,19 @@ class PostgreSqlIntegrationTests {
         assertEquals(1, problemReviewRepository.count());
         assertEquals(1, jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM arena_audit_record WHERE action = 'PROBLEM_APPROVED'", Integer.class));
+
+        mockMvc.perform(post("/api/v1/submissions")
+                        .session(proposerSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"problemId":"%s","sourceCode":"public class Main { public static void main(String[] args) { System.out.println(3); } }","language":"JAVA"}
+                                """.formatted(problemId)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("QUEUED"))
+                .andExpect(jsonPath("$.sourceCode").doesNotExist());
+        assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM arena_submission", Integer.class));
+        assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM arena_judging_outbox", Integer.class));
     }
 
     private static String registrationJson(String username, String email) {

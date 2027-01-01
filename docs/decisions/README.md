@@ -15,3 +15,5 @@
 | [ADR-0011](ADR-0011-local-session-revocation.md) | Local session revocation after password reset | Accepted |
 | [ADR-0012](ADR-0012-user-profile-visibility-and-lifecycle.md) | User profile visibility and lazy lifecycle | Accepted |
 | [ADR-0013](ADR-0013-problem-lifecycle-and-hidden-test-cases.md) | Problem lifecycle, review history, and test-case visibility | Accepted |
+| [ADR-0014](ADR-0014-transactional-submission-dispatch.md) | Transactional submission dispatch and bounded recovery | Accepted |
+| [ADR-0015](ADR-0015-gvisor-java-sandbox.md) | gVisor-isolated Java judging and output comparison | Accepted |

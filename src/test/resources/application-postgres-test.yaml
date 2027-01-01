@@ -2,3 +2,6 @@ spring:
   docker:
     compose:
       enabled: false
+codearena:
+  judging:
+    outbox-poll-interval-ms: 3600000

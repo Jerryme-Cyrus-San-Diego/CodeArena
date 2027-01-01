@@ -51,10 +51,18 @@ class UserProfileApiTests {
 
     @BeforeEach
     void clearDatabase() {
+        jdbcTemplate.update("DELETE FROM arena_test_case_result");
+        jdbcTemplate.update("DELETE FROM arena_judging_attempt");
+        jdbcTemplate.update("DELETE FROM arena_judging_outbox");
+        jdbcTemplate.update("DELETE FROM arena_submission");
+        jdbcTemplate.update("DELETE FROM arena_problem_review");
+        jdbcTemplate.update("DELETE FROM arena_problem_hint");
+        jdbcTemplate.update("DELETE FROM arena_problem_test_case");
+        jdbcTemplate.update("DELETE FROM arena_problem");
         jdbcTemplate.update("DELETE FROM arena_user_profile");
-        jdbcTemplate.update("DELETE FROM password_reset_token");
-        jdbcTemplate.update("DELETE FROM arena_admin_permission");
         jdbcTemplate.update("DELETE FROM arena_audit_record");
+        jdbcTemplate.update("DELETE FROM arena_admin_permission");
+        jdbcTemplate.update("DELETE FROM password_reset_token");
         accountRepository.deleteAll();
     }
 

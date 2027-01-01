@@ -4,7 +4,7 @@
 
 **Mixed status.** Entries marked implemented reflect the current code; remaining entries are proposed concepts mapped from `docs/specs.md` and module documentation, not new requirements. Fields or policies labeled **TBD** must be resolved before implementation. Do not mark a proposed concept implemented merely because it is listed here.
 
-Compile-ready structural contracts remain for the planned modules. The Problems module is now a runtime vertical slice with JPA entities, repositories, implemented controllers/services, and migration V4; the remaining module records and controller contracts are still scaffolding.
+Compile-ready structural contracts remain for planned modules. Problems is a runtime vertical slice with migration V4. Submissions and Judging now have Java-only runtime APIs, persistence through migration V5, RabbitMQ dispatch, and a separate gVisor-backed worker; external broker/PostgreSQL and Linux gVisor verification remain outstanding.
 
 ## Package and Layer Convention
 
@@ -52,8 +52,8 @@ Create repositories for aggregate roots and persistence needs, not automatically
 
 **Owner:** `problems`; worker access mediated through `judging`
 **Known properties:** input, expected output, hidden/sample classification, association to a problem.
-**Rules:** hidden contents never reach ordinary participants or logs/errors; controlled access for judging.
-**Persistence:** `ProblemTestCase` and `arena_problem_test_case`, with explicit `SAMPLE`/`HIDDEN` visibility and stable per-visibility ordering. Judging-worker access and comparison configuration remain TBD.
+**Rules:** hidden contents never reach ordinary participants or logs/errors; trusted worker application code receives the configured test data.
+**Persistence:** `ProblemTestCase` and `arena_problem_test_case`, with explicit `SAMPLE`/`HIDDEN` visibility and stable per-visibility ordering. Judging compares output tokens after splitting on whitespace.
 
 ### Hint — implemented
 
@@ -67,27 +67,29 @@ Create repositories for aggregate roots and persistence needs, not automatically
 **Known requirements:** review state, approval/rejection, feedback retained for rejected user-generated challenges.
 **Persistence:** separate `ProblemReview` row per review round with reviewer, decision, feedback, and timestamp. Each review/archive action also writes an Administration audit record. Reviewer/archive actions require `PROBLEM_REVIEW`.
 
-### Submission — planned
+### Submission — implemented Java slice
 
 **Owner:** `submissions`
-**Known properties:** unique identifier, author, problem, source code, programming language, submitted timestamp, status, final verdict, execution metrics/history.
+**Known properties:** unique identifier, author, published problem, immutable source code, language (`JAVA` only), submitted timestamp, status, final verdict, execution metrics/history, dispatch version, worker lease.
 **States:** `SUBMITTED`, `QUEUED`, `COMPILING`, `JUDGING`, `COMPLETED`, `FAILED`.
 **Verdicts:** `ACCEPTED`, `WRONG_ANSWER`, `COMPILATION_ERROR`, `TIME_LIMIT_EXCEEDED`, `MEMORY_LIMIT_EXCEEDED`, `RUNTIME_ERROR`, `INTERNAL_ERROR`.
-**Rules:** immutable prior attempts; completed submissions have a verdict; infrastructure errors are not participant errors.
+**Rules:** source is limited to 131,072 UTF-8 bytes by default; initial state is `QUEUED`; prior submissions are immutable; completed submissions have participant verdicts; exhausted infrastructure retries produce `FAILED` / `INTERNAL_ERROR`.
+**Persistence:** JPA `Submission` in `arena_submission`; Account and Problem deletions are restricted while submissions exist. A transactionally inserted `JudgingOutboxEvent` is unique per submission/dispatch version.
+**Public interface:** `POST /api/v1/submissions`, owner-scoped paginated `GET /api/v1/submissions`, and source-bearing owner detail `GET /api/v1/submissions/{id}`.
 
-### Judging Attempt — planned
+### Judging Attempt — implemented
 
-**Owner:** `judging` or `submissions` (ownership TBD before persistence)
-**Known properties:** associated submission, attempt/status, worker outcome, retry information, timestamps.
-**Rules:** bounded retry/reconciliation; duplicate delivery is idempotent; final outcome linked to the submission.
-**TBD:** aggregate owner, retry policy, idempotency key, attempt retention, and worker-result contract.
+**Owner:** `judging`
+**Known properties:** associated submission, positive attempt number/status, and start/completion timestamps.
+**Rules:** max three attempts by default; active leases are renewed; expired work is requeued with a new dispatch version until the retry limit; duplicate/stale jobs are no-ops.
+**Persistence:** `JudgingAttempt` in `arena_judging_attempt`; attempt number unique per submission. Job metadata is schema-versioned.
 
-### Test Case Result — planned
+### Test Case Result — implemented
 
-**Owner:** same persistence boundary as Judging Attempt (TBD)
+**Owner:** `judging`
 **Known properties:** attempt, test-case reference, outcome/verdict, execution time and memory when available.
 **Security:** participant-facing response must not reveal hidden case input or expected output.
-**TBD:** which result details are safe to expose and their retention period.
+**Persistence:** `TestCaseResult` in `arena_test_case_result`; unique per attempt/test case and references the retained Problem test case. Results are internal and are not exposed by submission endpoints.
 
 ### Contest — planned
 
@@ -166,8 +168,8 @@ Create repositories for aggregate roots and persistence needs, not automatically
 | `problems` | Problem; child test cases and hints; retained ProblemReview records | Discovery, authoring, visibility, review, and archive | Implemented participant/author/reviewer DTOs and `/api/v1/problems` plus `/api/v1/admin/problems` routes |
 | `contests` | Contest, ContestProblem; registrations may belong to `participation` | Contest lifecycle, schedules, configuration | Contest read/admin DTOs and explicit contest operations; routes TBD |
 | `participation` | ContestRegistration | Register/cancel and eligibility checks | Participant DTOs and registration endpoints; lifecycle TBD |
-| `submissions` | Submission | Create immutable attempts, retrieve owned history/results, coordinate dispatch | Submission request/status/result DTOs; routes TBD |
-| `judging` | JudgingAttempt and test-case results only if Judging owns their persistence | Dispatch, worker-result validation, retries, verdict calculation | Broker DTOs/internal interfaces; no participant CRUD controller |
+| `submissions` | Submission | Create immutable attempts, retrieve owned history/details, coordinate outbox dispatch | Implemented submission request/summary/detail DTOs and `/api/v1/submissions` routes |
+| `judging` | JudgingAttempt and TestCaseResult | Versioned job claim, worker execution, retries/recovery, verdict calculation | Internal RabbitMQ DTOs/listener and `JavaSandbox` port; no participant CRUD controller |
 | `leaderboard` | Derived Standing only if a persistence strategy is selected | Recalculate/project contest ranking | Contest standings response DTO and read endpoint |
 | `community` | Comment and SharedSolution | Content lifecycle and backend visibility checks | Comment/hint/solution DTOs and routes with ownership/visibility enforcement |
 | `administration` | Report, ModerationAction/AuditRecord | Review, moderation, audit | Permission-protected administrative DTOs/routes |
@@ -182,4 +184,4 @@ Create repositories for aggregate roots and persistence needs, not automatically
 - Use request/response DTOs at HTTP boundaries; never serialize JPA entities.
 - Services implement specified use cases and enforce invariants; controllers remain transport adapters.
 - Do not add CRUD endpoints for internal/derived entities solely to fill a layer.
-- Keep untrusted code execution exclusively in the future isolated judging worker.
+- Keep untrusted code execution exclusively in the separate Linux judging worker; require a real gVisor smoke test before production.

@@ -25,3 +25,5 @@
 - Implemented lazy UserProfile persistence, owner-only profile updates, authenticated public profile reads, a fixed image-key catalog, profile validation, PostgreSQL migration V3, and H2/PostgreSQL integration coverage.
 - Added a spec-traceable implementation checklist with completed, partial, outstanding, and future-scope items.
 - Added boundary tests for registration username lengths, profile validation/CSRF/lazy creation, and problem validation/review/pagination edges.
+- Implemented Java submission APIs, publisher-confirmed transactional RabbitMQ outbox dispatch, versioned judging attempts, lease-based recovery, and a Linux gVisor Docker sandbox; added V5 persistence schema and focused H2/PostgreSQL API, service, comparator, and idempotency tests.
+- Documented the submission/judging runtime contracts, database schema, Linux worker setup, and accepted decisions for outbox recovery and gVisor isolation (ADR-0014 and ADR-0015).

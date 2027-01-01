@@ -44,11 +44,30 @@ The persistent account model is a separate feature under `src/main/java/code/are
 - `domain`: account entity and role.
 - `persistence`: account repository.
 
-Authentication tests mirror this layout under `src/test/java/code/arena/auth`. Shared exception handling remains under `code.arena.shared.exception`. Other functional modules are documented as planned until implementation exists.
+Authentication tests mirror this layout under `src/test/java/code/arena/auth`. Shared exception handling remains under `code.arena.shared.exception`. Submissions and Judging are implemented as a Java-only vertical slice under
+`code.arena.submissions` and `code.arena.judging`; other functional modules
+remain planned until their runtime implementations exist.
 
 ## RabbitMQ Configuration
 
 Compose and Spring Boot use the same `RABBITMQ_USER` and `RABBITMQ_PASSWORD` variables. Local Compose defaults both to `codearena`; set stronger values in the ignored `.env` file for local environments. Production credentials must come from a secret manager.
+
+Run the API with the default profile; its scheduled transactional-outbox
+publisher sends pending submission jobs to RabbitMQ. The worker is a separate
+non-web process and must run on Linux with Docker configured for the `runsc`
+gVisor runtime and access to the selected Java 21 JDK image:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "judging-worker"
+.\mvnw.cmd spring-boot:run
+```
+
+Unset `SPRING_PROFILES_ACTIVE` when starting the API. The worker must connect to
+the same PostgreSQL and RabbitMQ services as the API. Its temporary directory
+must be accessible to the Docker daemon for bind mounts. The current Windows
+development setup cannot run the production sandbox: use a Linux host with
+gVisor for a real judging smoke test. Worker container execution is not
+verified merely by starting the application context or running H2 tests.
 
 ## Administrative Access
 
