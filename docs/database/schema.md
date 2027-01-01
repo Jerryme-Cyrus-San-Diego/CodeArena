@@ -4,7 +4,7 @@ The primary database is PostgreSQL. Schema migrations are managed with Flyway.
 
 ## Implemented Identity Tables
 
-Account persistence is owned by the Account module (`code.arena.account.domain` and `code.arena.account.persistence`); password-reset persistence is owned by Identity/Auth (`code.arena.auth`). Profile data is deliberately not part of this schema.
+Account persistence is owned by the Account module (`code.arena.account.domain` and `code.arena.account.persistence`); password-reset persistence is owned by Identity/Auth (`code.arena.auth`). User profile persistence is owned by Users.
 
 `V1__create_identity_tables.sql` creates:
 
@@ -29,7 +29,7 @@ Account persistence is owned by the Account module (`code.arena.account.domain` 
 | `expires_at` | timestamptz | Required |
 | `created_at` | timestamptz | Required |
 
-An index on `account_id` supports per-account token invalidation. Reset tokens are removed atomically when consumed. Profile, problem, contest, submission, and community tables remain planned.
+An index on `account_id` supports per-account token invalidation. Reset tokens are removed atomically when consumed.
 
 ## Implemented Administration Security Tables
 
@@ -107,6 +107,20 @@ Review/archive operations insert into the Administration-owned
 `arena_audit_record` within the same transaction. The schema contains no
 hidden-case encryption or separate judging-worker access mechanism; worker
 integration remains future work.
+
+
+## Implemented User Profile Table
+
+`V3__create_user_profiles.sql` creates `arena_user_profile`:
+
+| Column | Type | Rules |
+|---|---|---|
+| `account_id` | UUID | Primary key and required FK to `arena_account`, cascade delete |
+| `display_name` | varchar(50) | Required |
+| `bio` | varchar(500) | Required; defaults to empty text |
+| `predefined_image_key` | varchar(24) | Required; defaults to `default`; constrained to the fixed key catalog |
+
+The one-to-one profile/account relationship uses `account_id` as the profile primary key. Profiles are inserted on first read or update, not at registration. Database defaults document the initial values; the application initializes display name from the account username.
 
 ## Remaining Domain Scaffolding
 

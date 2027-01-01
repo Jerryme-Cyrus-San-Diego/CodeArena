@@ -28,7 +28,20 @@ SMTP delivery is asynchronous and best-effort. Configure `SMTP_HOST`, `SMTP_PORT
 
 Known and unknown account recovery requests receive the same HTTP status and response shape; request timing is not guaranteed to be equalized.
 
-Successful password reset invalidates sessions registered by the current application instance; other instances cannot be reached until shared session storage is introduced. Profile management is not implemented; the Users scaffold only describes a proposed profile contract. Registration email verification, account lockout, and authentication/registration rate limits are also not implemented.
+Successful password reset invalidates sessions registered by the current application instance; other instances cannot be reached until shared session storage is introduced. Profile behavior is owned by the Users module and documented below. Registration email verification, account lockout, and authentication/registration rate limits are not implemented.
+
+## User Profile API
+
+All profile routes require an authenticated session. A profile is lazily created on the first successful self/public read or update. A new profile uses the account username as `displayName`, an empty `bio`, and image key `default`.
+
+| Method/path | Access | Request | Success | Failure |
+|---|---|---|---|---|
+| `GET /api/v1/users/me/profile` | Authenticated | None | 200, `{displayName, bio, predefinedImageKey}`; lazily creates profile | 401 anonymous |
+| `PUT /api/v1/users/me/profile` | Authenticated + CSRF | `displayName`, `bio`, `predefinedImageKey` | 200, updated public profile | 400 invalid fields; 401 anonymous; 403 CSRF |
+| `GET /api/v1/users/{accountId}/profile` | Authenticated | UUID path variable | 200, public profile; lazily creates it if absent | 401 anonymous; 404 account not found |
+| `GET /api/v1/users/profile-images` | Authenticated | None | 200, fixed array of image keys | 401 anonymous |
+
+Display name must be non-blank and at most 50 characters. Bio is plain text, may be empty, and is limited to 500 characters. The fixed image-key catalog is `default`, `algorithm`, `brackets`, `binary`, and `terminal`. All three profile fields are visible to authenticated users; no visibility toggle is provided. Profile responses contain no account ID, username, email, role, or credentials. Updates always target the account in `AccountPrincipal`; request data cannot select another account.
 
 ## Problem Management API
 
@@ -56,13 +69,10 @@ records are retained per decision and rejection requires nonblank feedback.
 
 ## Other Proposed Domain-Module Contracts
 
-The following annotated contracts remain scaffolding only. They are not
-available runtime endpoints; routes and response semantics are proposals.
+Except for the implemented Users profile and Problems routes above, the following annotated controller interfaces and DTOs are compile-time scaffolds only. They are not registered Spring MVC handlers: there are no controller implementations, service implementations, or persistence adapters for these modules. Paths and payloads are proposed contracts, not available runtime endpoints or settled API requirements.
 
 | Module | Proposed method/path | Intended operation |
 |---|---|---|
-| Users | `GET /api/v1/users/me/profile` | Read the authenticated user's profile |
-| Users | `PUT /api/v1/users/me/profile` | Update the authenticated user's profile |
 | Contests | `GET /api/v1/contests` | Browse contests |
 | Contests | `GET /api/v1/contests/{contestId}` | Read contest details |
 | Contests | `POST /api/v1/contests` | Create a contest |
@@ -78,7 +88,7 @@ available runtime endpoints; routes and response semantics are proposals.
 | Administration | `POST /api/v1/admin/moderation/actions` | Request a moderation action |
 | Notifications | `GET /api/v1/notifications` | Read notifications for the caller |
 
-Judging exposes only internal job/result DTOs and an application-service contract; it has no participant-facing CRUD controller. Resource-specific authorization rules, per-endpoint validation details, error mappings, and response semantics for proposed routes remain to be defined before runtime implementation.
+Judging exposes only internal job/result DTOs and an application-service contract; it has no participant-facing CRUD controller. Resource-specific authorization rules, per-endpoint validation details, error mappings, and response semantics for proposed routes remain to be defined before runtime implementation. Profile fields and profile endpoints belong to Users, not Identity/Auth.
 
 ### Authorization and Pagination Conventions for Future Runtime APIs
 

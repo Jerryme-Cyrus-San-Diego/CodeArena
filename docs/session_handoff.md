@@ -1,53 +1,41 @@
 # Session Handoff
 
 **Repository:** `Jerryme-Cyrus-San-Diego/CodeArena`
-**Current branch:** `feature/problem-management`
-**Source of truth:** [`specs.md`](specs.md)
+**Integration branch:** `feature/problem-management`
+**Requirements source:** [`specs.md`](specs.md)
 
-## Completed Work
+## Implemented Scope
 
-- Phase 0 foundation hardening is committed on `fix/phase-0-foundation-hardening`
-  (`8a7d890 fix: harden authentication and administration`).
-- Phase 1 user profile management is committed on `feature/user-profile`
-  (`0e534b2 feat: implement user profile management`). It defines a fixed image
-  key catalog, lazy profile creation, public profile-field reads, and owner-only
-  updates. The profile branch remains separate from this problem branch.
-- Phase 2 problem management is implemented on this branch. Authors can create,
-  read, edit, and submit their drafts; authorized reviewers can inspect hidden
-  cases, approve/reject with retained review history, and archive published
-  problems. Published browse/detail responses contain samples and hints but do
-  not serialize hidden test cases. Published problems are immutable.
-- Problem data and review/audit changes are persisted with Flyway V4. The
-  Problems module/API/database/architecture documentation, implementation
-  checklist, ADR index, changelog, entity outline, and this handoff were
-  synchronized. ADR-0012 records the approved lifecycle and visibility policy.
+- Phase 0 foundation hardening is merged into `main`.
+- The Users profile slice provides fixed image keys, lazy profile creation,
+  authenticated public profile reads, and owner-only updates.
+- The Problems slice provides author-owned drafts, review/rejection history,
+  published browse/detail, reviewer-only approval/rejection/archive, samples,
+  hidden cases, hints, and audit records. Hidden cases are not serialized to
+  participant responses; published problems are immutable.
+- Flyway migrations V1–V4 cover identity, administration, profiles, and
+  problems. Profile and problem decisions are indexed as ADR-0012 and ADR-0013.
+- Contests, submissions, judging workers, leaderboards, community, notifications,
+  rate limiting, observability, and deployment remain deferred.
 
-## Validation
+## Integration and Validation
 
-- Test and production sources compile.
-- Targeted `ProblemApiTests`: 5 passed, 0 failed.
-- Full `clean verify`: 37 tests, 0 failures, 0 errors; 2 PostgreSQL
-  Testcontainers tests skipped because no Docker environment is available.
-- The skipped tests cover both the existing identity/administration PostgreSQL
-  flow and the new problem create/review/publish, audit, and hidden-case
-  non-disclosure flow. PostgreSQL execution still needs verification in CI or
-  an environment with Docker.
-- Hibernate schema validation initially identified a mismatch between the
-  Problem entity and V4 column names; the entity mapping is corrected.
+The profile branch has been integrated into the problem branch so the final
+schema applies migrations in order (V1–V4) and the PostgreSQL integration test
+covers identity/administration, profile behavior, and problem review together.
+Combined verification passed: 45 tests, 0 failures, 0 errors, and 2
+PostgreSQL Testcontainers tests skipped because Docker is unavailable locally.
+The merge resolution is ready but not yet committed or pushed.
+
+Profile PR #2 passed CI and was merged into `main` as `2a4ca32`. The integrated
+problem branch still requires a CI run before it can be merged into `main`.
+Docker-backed PostgreSQL tests must pass in CI.
 
 ## Branch and Workspace Notes
 
-- No changes have been pushed.
-- `.github/skills/` and `.mcp.json` are untracked user files; preserve them and
-  do not include them in the problem-management commit.
-- Problem migration V4 is based on the Phase 0 branch, which has V1 and V2.
-  Profile migration V3 exists only on the separate profile branch; when branches
-  are integrated, Flyway will apply V3 before V4.
-
-## Remaining Work
-
-- Verify both PostgreSQL integration tests with Docker in CI or locally when a
-  Docker engine is available.
-- Judging-worker access to hidden test cases, submissions/attempt history, and
-  all deferred contest, leaderboard, community, notification, observability,
-  and deployment features remain outside this phase.
+- Keep work isolated on the dedicated feature branches and merge only after the
+  required CI checks pass.
+- Preserve the untracked local `.github/skills/` and `.mcp.json` files; they are
+  not part of the feature changes.
+- Do not add judging-worker access to hidden cases as part of this profile and
+  problem integration; that capability remains future work.

@@ -4,12 +4,12 @@ This checklist tracks implementation against [`specs.md`](specs.md), the source 
 
 **Status key:** `[x]` implemented; `[ ]` outstanding; `[~]` partially implemented; `[Future]` explicitly excluded from the initial release or reserved for a future release.
 
-The domain-foundation scaffolds add compile-ready domain records/enums, repository ports, DTOs, service interfaces, and annotated controller interfaces for planned modules. These are structural contracts only; they do not satisfy functional feature checkboxes below because no runtime handlers, service implementations, persistence adapters, or non-identity migrations exist. See the [domain entity outline](domain-entity-outline.md) and [session handoff](session_handoff.md).
+The domain-foundation scaffolds provide compile-ready contracts for planned modules. Users and Problems have implemented vertical slices; Administration has permission/audit persistence, while remaining module contracts are still scaffolds and do not satisfy their functional feature checkboxes. See the [domain entity outline](domain-entity-outline.md) and [session handoff](session_handoff.md).
 
 ## 0. Project Goals and Scope — SRS Sections 1–2
 
 - [ ] Deliver the full competitive-programming platform experience: individual problem solving, scheduled competitions, community contribution, reliable judging, progress tracking, fairness, and scalable maintainability. The detailed work is tracked below.
-- [~] Initial included scope is defined by SRS Section 2.1; account/authentication is implemented, while the other included capabilities remain open below.
+- [~] Initial included scope is defined by SRS Section 2.1; account/authentication and the basic profile slice are implemented, while the other included capabilities remain open below.
 - [x] Keep these SRS initial-release exclusions out of the implementation: media uploads, user-uploaded profile pictures, AI solutions/predictive completion, additional languages, team competitions, mobile applications, public third-party APIs, and paid subscriptions.
 
 ## 1. Foundation and Shared Capabilities
@@ -23,8 +23,8 @@ The domain-foundation scaffolds add compile-ready domain records/enums, reposito
 - [x] Shared Spring Problem Details handling, including custom exception status and error-code mapping.
 - [x] Baseline project, architecture, database, API, development, module, and ADR documentation.
 - [ ] Verify Docker Compose services and application startup together in an environment with a working Docker daemon.
-- [ ] Establish integration-test coverage against PostgreSQL, Redis, and RabbitMQ; current automated integration tests use H2 and mocks.
-- [ ] Add CI workflows and enforce build/test checks before integration.
+- [~] Establish PostgreSQL Testcontainers coverage for identity, administration, profiles, and problem lifecycle; Redis and RabbitMQ integration tests remain outstanding.
+- [x] Add a CI workflow that runs the Maven verification lifecycle, including PostgreSQL Testcontainers.
 
 ## 2. Functional Requirements — SRS Section 3
 
@@ -39,10 +39,10 @@ The domain-foundation scaffolds add compile-ready domain records/enums, reposito
 - [x] Require CSRF protection for state-changing requests and expose a non-cacheable CSRF bootstrap endpoint.
 - [x] Support non-enumerating password-recovery responses and expiring, one-time reset tokens delivered by email.
 - [x] Represent regular and administrative account roles; public registration assigns only `USER`.
-- [x] Define explicit administrative permissions separate from the account role; administrative grants are not managed through runtime APIs yet.
-- [x] Enforce resource ownership and permission checks for implemented problem authoring and review operations.
-- [ ] Implement profile viewing and updates.
-- [ ] Provide predefined profile-image selection.
+- [x] Define explicit administrative permission grants and load only those authorities; grant-management workflows remain manual.
+- [~] Enforce resource ownership and permission checks for implemented profile and problem operations; remaining domain resources are outstanding.
+- [x] Implement authenticated self-profile viewing/updating and authenticated public profile reads, with ownership enforced from `AccountPrincipal`.
+- [x] Provide a fixed predefined profile-image catalog and validate selected keys.
 - [ ] Implement user statistics, solved/attempted problem summaries, submission history, and contest participation views.
 - [ ] Decide and implement verified-email onboarding, account lockout, and authentication/registration rate limits.
 
@@ -213,7 +213,7 @@ The domain-foundation scaffolds add compile-ready domain records/enums, reposito
 
 - [x] Account persistence (dedicated Account feature).
 - [x] Identity/authentication/account security (registration, sessions, recovery; profile management excluded).
-- [ ] Users and profiles.
+- [~] Users and profiles: profile reads/updates are implemented; progress statistics and history remain outstanding.
 - [x] Problems (authoring, publication, review, persistence, and participant-visible reads; judging integration remains outstanding).
 - [ ] Contests and Participation.
 - [ ] Submissions.
@@ -259,7 +259,9 @@ The domain-foundation scaffolds add compile-ready domain records/enums, reposito
 - [x] Recovery-event tests verify recipient/token redaction.
 - [x] Problem API tests cover draft/review/publication/rejection/archive, owner and reviewer boundaries, validation, pagination, and hidden-case non-disclosure using H2.
 - [x] PostgreSQL Testcontainers test covers problem persistence, review history, audit writes, and hidden-case non-disclosure when Docker is available.
-- [x] Complete Maven verification on the current branch: 37 tests, 0 failures, 0 errors; 2 PostgreSQL Testcontainers tests skipped because Docker is unavailable.
+- [x] Complete Maven verification on the integrated branch: 45 tests, 0 failures, 0 errors; 2 PostgreSQL Testcontainers tests skipped because Docker is unavailable.
+- [x] Profile API tests verify CSRF, lazy-creation side effects, and exact maximum display-name and bio lengths.
+- [x] PostgreSQL Testcontainers coverage includes profile visibility, lazy creation, and validation; Docker-backed execution remains required in CI.
 
 ### Outstanding test requirements
 
@@ -267,7 +269,7 @@ The domain-foundation scaffolds add compile-ready domain records/enums, reposito
 - [ ] Unit-test submission state transitions and authorization decisions.
 - [ ] Unit-test validation rules across all domain modules.
 - [ ] Unit-test rate-limit policy calculations.
-- [~] Integration-test PostgreSQL identity/administration and problem persistence; Redis rate limiting, RabbitMQ processing, submissions, contests, and leaderboard updates remain outstanding.
+- [~] Integration-test PostgreSQL identity/administration, profile, and problem persistence; Redis rate limiting, RabbitMQ processing, submissions, contests, and leaderboard updates remain outstanding.
 - [ ] Use Testcontainers for infrastructure-dependent integrations where appropriate.
 - [~] Test cross-user problem access, hidden-test exposure, and `PROBLEM_REVIEW` boundaries; malicious-code isolation and rate-limit bypass remain outstanding.
 - [ ] Test concurrent submissions, leaderboard updates, duplicate messages, contest registration, and rate-limit enforcement.
@@ -291,7 +293,7 @@ These are intentionally not initial-release checklist items:
 
 - [~] **Phase 1 — Requirements and Domain Modeling:** SRS, module boundaries, and a proposed entity/layer outline are documented; compile-ready structural contracts exist, while complete domain models, relationships, and state transitions remain outstanding.
 - [~] **Phase 2 — Project Foundation:** Spring Boot, PostgreSQL configuration, Flyway, Compose, and H2 testing are present; service startup verification and infrastructure-backed tests remain.
-- [~] **Phase 3 — Identity and Problem Management:** account/authentication/recovery are implemented; authorization policies, profile management, and problem management remain.
+- [~] **Phase 3 — Identity and Problem Management:** account/authentication/recovery, profile management, and the problem author/review/publication slice are implemented; judging integration remains.
 - [ ] **Phase 4 — Contest Management:** contest creation, participation, scheduling, and contest problems.
 - [ ] **Phase 5 — Submission Management:** submission creation/persistence/lifecycle and RabbitMQ job processing.
 - [ ] **Phase 6 — Judging Infrastructure:** independent workers, Java compilation/execution, isolation, test evaluation, limits, and verdicts.

@@ -21,4 +21,7 @@
 - Added scoped administrative permission grants, immutable audit-record persistence, and least-privilege authority loading; runtime grant management and moderation handlers remain planned.
 - Added principal and validation requirements to protected controller contracts, documented pagination conventions, aligned RabbitMQ environment variables, and added PostgreSQL Testcontainers coverage in CI.
 - Implemented the Problems vertical slice: author-owned drafts, review/rejection history, published browse/detail, reviewer-only decisions/archive, sample/hidden test-case persistence, hints, and audit records.
-- Added PostgreSQL migration V4, H2 and Testcontainers problem lifecycle/security tests, and documented the accepted publication and hidden-test visibility policy in ADR-0012.
+- Added PostgreSQL migration V4, H2 and Testcontainers problem lifecycle/security tests, and documented the accepted publication and hidden-test visibility policy in ADR-0013.
+- Implemented lazy UserProfile persistence, owner-only profile updates, authenticated public profile reads, a fixed image-key catalog, profile validation, PostgreSQL migration V3, and H2/PostgreSQL integration coverage.
+- Added a spec-traceable implementation checklist with completed, partial, outstanding, and future-scope items.
+- Added boundary tests for registration username lengths, profile validation/CSRF/lazy creation, and problem validation/review/pagination edges.

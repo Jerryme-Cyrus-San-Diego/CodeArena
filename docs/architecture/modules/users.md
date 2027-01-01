@@ -2,57 +2,76 @@
 
 ## Purpose
 
-Own user-facing profile information and user progress views, separate from the persistent Account entity and authentication workflows.
+Own user-facing profile information and later user progress views, separate from durable Account identity and authentication.
 
 ## Scope
 
-The planned module provides profile viewing and updates, predefined profile-image selection, user statistics, solved/attempted problem summaries, submission history links, and contest participation summaries. Profile management is excluded from the current authentication implementation.
+Implemented profile fields are display name, plain-text bio, and a predefined profile-image key. Authenticated users can read their own profile, update only their own profile, and read another account's public profile. Profile statistics, solved/attempted problem summaries, submission history, and contest participation are deferred until their source modules exist.
 
 ## Responsibilities
 
-- Manage profile attributes and profile-image selection.
-- Aggregate or expose user progress based on submissions, problems, and contests.
-- Enforce profile ownership and field-level update rules.
-- Keep durable account identifiers and role in the Account module, and credential/session workflows in Identity/Auth.
+- Lazily create profiles and manage the three implemented public fields.
+- Enforce profile ownership on writes and avoid exposing account credentials or private Account attributes.
+- Keep account identity and credentials in Account and session workflows in Identity/Auth.
+- Add progress views only when Submissions, Problems, and Contests provide authoritative data.
 
 ## Domain Model
 
-Planned concepts include a user profile and profile-image selection, associated with an Account. Progress and statistics are derived from submission, problem, and contest data; their persistence strategy is not yet decided.
+- `UserProfile`: account UUID primary key, display name, bio, and predefined image key.
+- `ProfileImageKey`: fixed key catalog: `default`, `algorithm`, `brackets`, `binary`, and `terminal`.
+- `UserProfileResponse`: public profile fields only; it does not contain username, email, role, or account ID.
 
 ## Business Rules
 
-- Users may update only their own permitted profile fields.
-- A problem is solved only after an `ACCEPTED` submission.
-- The predefined image collection must be selected from; arbitrary media uploads are outside the initial scope.
+- Profiles are created on the first successful self-profile or public-profile read, or during an update. Creation is serialized per account with a pessimistic account-row lock and rechecks for an existing profile.
+- A new profile's display name is initialized from the account username, bio is empty, and image key is `default`.
+- Display names must be non-blank and at most 50 characters. Bio is plain text, may be empty, and is limited to 500 characters. Image keys must come from the fixed catalog.
+- Profiles are readable by authenticated users. There is no per-profile visibility toggle in this slice. Only display name, bio, and image key are public; Account and progress data are not included.
+- Only the authenticated account can update its own profile. The target account ID is derived from `AccountPrincipal`, not supplied by the update request.
+- Arbitrary image uploads are outside the initial scope.
 
 ## Dependencies
 
-- Account for the durable account identity.
-- Identity/Auth for authentication and the current session.
-- Submissions and Problems for progress and solving status.
-- Contests for participation summaries.
-- PostgreSQL for persistent profile data when implemented.
+- Account for account existence, username defaults, and serialization of first-profile creation.
+- Identity/Auth for the authenticated account principal.
+- Spring Data JPA and PostgreSQL for profile persistence; Flyway manages the schema.
 
 ## Public Interfaces
 
-`UserProfileController`, request/response DTOs, and `UserProfileService` define a proposed profile read/update contract. The controller is an annotated interface, not a registered Spring MVC handler; no service implementation or progress API is available.
+All routes require authentication:
+
+- `GET /api/v1/users/me/profile`: read or lazily create the caller's profile.
+- `PUT /api/v1/users/me/profile`: update the caller's display name, bio, and image key.
+- `GET /api/v1/users/{accountId}/profile`: read or lazily create another account's public profile.
+- `GET /api/v1/users/profile-images`: return the fixed image-key catalog.
 
 ## Database Design
 
-`UserProfileRepository` is a persistence port only. No profile tables or JPA persistence adapter exist. The `arena_account` schema is owned by the Account module; profile attributes and relationships remain to be finalized.
+Migration `V3__create_user_profiles.sql` creates `arena_user_profile`. `account_id` is both the primary key and a cascading foreign key to `arena_account`. The table stores a non-null display name (50 chars), bio (500 chars, empty default), and image key (24 chars, `default` default). A check constraint restricts image keys to the catalog.
 
 ## Security
 
-Backend authorization must restrict profile updates to the owning user and expose only permitted public information. Credential hashes remain private to Account persistence and recovery data to Identity/Auth.
+- Every profile route requires an authenticated session.
+- Update identity comes only from `AccountPrincipal.accountId`.
+- Public profile responses expose only the three explicitly public profile fields. They never serialize Account entities.
+- Profile reads require an existing account; an unknown account returns 404.
 
 ## Failure Handling
 
-Planned endpoints must distinguish missing accounts/profiles, invalid profile updates, and unauthorized ownership access. Aggregate failures must not be reported as successful progress reads.
+- Request validation failures return 400.
+- A public profile request for an unknown account returns a `NOT_FOUND` Problem Detail.
+- Database and persistence failures propagate as failures; the API does not return a success-shaped fallback.
 
 ## Testing
 
-Future tests must cover profile validation, ownership isolation, permitted public fields, predefined-image selection, and progress derived from accepted submissions.
+`UserProfileApiTests` covers H2 lazy creation and defaults, profile validation,
+exact display-name/bio length boundaries, invalid updates not creating or
+mutating a profile, CSRF enforcement, public projection, cross-user reads,
+owner-scoped updates, unknown accounts, authentication, and catalog output.
+`PostgreSqlIntegrationTests` covers the profile migration, lazy creation,
+invalid updates, and a second authenticated account reading the public
+projection against PostgreSQL when Docker is available.
 
 ## Implementation Status
 
-**Scaffolded, behavior planned.** Domain record, repository port, DTOs, service contract, and proposed controller interface exist. Account persistence is implemented in `code.arena.account` and authentication in `code.arena.auth`; profile management, statistics, and profile persistence are not implemented.
+**Profile slice implemented.** Statistics and history views remain planned until submissions, problems, and contests provide their data.

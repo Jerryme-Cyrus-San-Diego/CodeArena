@@ -1,4 +1,4 @@
-# ADR-0012: Problem Lifecycle, Review History, and Test-Case Visibility
+# ADR-0013: Problem Lifecycle, Review History, and Test-Case Visibility
 
 ## Status
 Accepted

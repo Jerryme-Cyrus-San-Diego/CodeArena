@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed.** This outline maps `docs/specs.md` and the existing module documentation to candidate domain concepts. It is not a new source of requirements. Fields or policies labeled **TBD** must be resolved before they are implemented. Do not mark a proposed concept implemented merely because it is listed here.
+**Mixed status.** Entries marked implemented reflect the current code; remaining entries are proposed concepts mapped from `docs/specs.md` and module documentation, not new requirements. Fields or policies labeled **TBD** must be resolved before implementation. Do not mark a proposed concept implemented merely because it is listed here.
 
 Compile-ready structural contracts remain for the planned modules. The Problems module is now a runtime vertical slice with JPA entities, repositories, implemented controllers/services, and migration V4; the remaining module records and controller contracts are still scaffolding.
 
@@ -33,12 +33,13 @@ Create repositories for aggregate roots and persistence needs, not automatically
 **Rules:** username/email uniqueness; public registration assigns `USER`; never return persistence credentials in API responses.
 **Relations:** one account can own profiles, submissions, contest registrations, community content, and audit actions as those features are implemented. The exact multiplicities and deletion policy for future relations are TBD.
 
-### User Profile — planned
+### User Profile — implemented profile slice
 
 **Owner:** `users`
-**Candidate properties:** account reference; profile fields allowed by product policy; selected predefined profile image.
-**Derived views:** statistics, solved/attempted problem summaries, submission history, and contest participation. These may be projections rather than stored profile columns.
-**TBD:** profile fields, public/private field policy, image catalog representation, and whether a profile is created at registration or lazily.
+**Properties:** account UUID (primary key and cascading Account foreign key), display name, plain-text bio, and selected predefined image key.
+**Image catalog:** `default`, `algorithm`, `brackets`, `binary`, `terminal`.
+**Rules:** lazy creation on the first profile read or update; display name defaults to account username, bio to empty, and image key to `default`. Authenticated users can read display name, bio, and image key. Only the account owner can update. Account identity, credentials, email, and role are not present in public profile responses.
+**Derived views:** statistics, solved/attempted problem summaries, submission history, and contest participation remain planned; these may be projections rather than stored profile columns.
 
 ### Problem — implemented
 

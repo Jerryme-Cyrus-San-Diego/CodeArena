@@ -27,7 +27,7 @@ The Identity module (`code.arena.auth`) persists accounts in PostgreSQL and uses
 
 Password-reset tokens are persisted as hashes with expiry and atomically consumed. Reset email events are emitted after the database commits and delivered by a bounded in-process executor through the `IdentityMailSender` port. This avoids blocking HTTP requests; the recovery endpoint returns the same status for known and unknown accounts but does not guarantee timing equalization. Delivery is not durable: production deployments should add a transactional outbox before requiring guaranteed delivery or running multiple application instances. Session storage is not distributed; use sticky sessions or adopt a shared session repository before horizontal scaling.
 
-Password-reset completion expires registered sessions on the current application instance after commit; a shared session repository is still required for cross-instance revocation. Administration stores explicit `PROBLEM_REVIEW`, `CONTEST_MANAGEMENT`, and `MODERATION` grants and immutable audit records. Initial grants are manually provisioned; no administration runtime handler or grant-management API exists. Profile management, email verification, ownership enforcement, CORS, and authentication/registration rate limiting are not implemented.
+Password-reset completion expires registered sessions on the current application instance after commit; a shared session repository is still required for cross-instance revocation. Administration stores explicit `PROBLEM_REVIEW`, `CONTEST_MANAGEMENT`, and `MODERATION` grants and immutable audit records. Initial grants are manually provisioned; no administration runtime handler or grant-management API exists. The Users profile slice stores a lazy, one-to-one profile with display name, bio, and a fixed image key. Authenticated users can read public profile fields; only the owner can update, using the account UUID from the principal. Email verification, CORS, authentication/registration rate limiting, and profile statistics remain unimplemented.
 
 ## Error Handling
 
@@ -47,11 +47,13 @@ require a replacement problem.
 ## Module Implementation Status
 
 Identity registration, authentication, session logout, CSRF bootstrap, and
-email-based account recovery are implemented. Problems is also implemented as
-a runtime author/review/publication vertical slice with persistence and focused
-tests; judging-worker access and submission-attempt integration remain planned.
-Other feature packages contain compile-ready domain and layer contracts only:
+email-based account recovery are implemented. Users profile read/update and
+public profile reads are implemented with persistence. Problems is implemented
+as a runtime author/review/publication vertical slice; judging-worker access and
+submission-attempt integration remain planned. Administration has scoped
+permission and audit persistence but no runtime moderation workflow. Other
+feature packages contain compile-ready domain and layer contracts only:
 repository interfaces are ports, controller interfaces describe proposed
-routes, and no runtime handlers, service implementations, or persistence
-adapters exist for those modules. See individual module documents and
-`docs/domain-entity-outline.md` for their scope and unresolved contracts.
+routes, and runtime handlers and persistence adapters are absent. See
+individual module documents and `docs/domain-entity-outline.md` for their scope
+and unresolved contracts.

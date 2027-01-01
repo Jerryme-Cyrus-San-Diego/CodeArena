@@ -9,10 +9,10 @@ Implemented relationship:
 - A Problem owns ordered sample/hidden test cases and ordered hints; deleting the Problem cascades to those child rows.
 - A Problem owns zero or more review records (one row per review round); deleting the Problem cascades to reviews. Each review references one reviewer Account, and deleting that Account is restricted while review history exists.
 - Administrative problem review and archive actions also create an Administration audit record referencing the acting Account.
+- A UserProfile has a one-to-one Account relationship through `arena_user_profile.account_id`; deleting the Account cascades to its profile.
 
 Candidate relationships from the SRS and remaining domain scaffolding (not yet mapped or persisted):
 
-- A user profile is associated with one Account; profile creation timing and deletion behavior remain undecided.
 - A Submission references its author Account and a Problem; contest context is optional.
 - A JudgingAttempt references a Submission, and TestCaseResults belong to an attempt; persistence ownership between Judging and Submissions is TBD.
 - A Contest configures Problems; a ContestRegistration associates an Account with a Contest.
