@@ -33,6 +33,27 @@ Password-reset completion expires registered sessions on the current application
 
 REST errors use Spring Problem Details. `GlobalExceptionHandler` adds timestamps to standard Problem Details responses and maps `CodeArenaBaseException` to its configured HTTP status and error code.
 
+## Problem Management Flow
+
+Authenticated authors create draft problems with sample and hidden test cases.
+They may submit drafts/rejected problems for review. A user with
+`PROBLEM_REVIEW` can inspect hidden cases, approve/reject with retained
+feedback, and archive published problems. Review state and the corresponding
+Administration audit record are written transactionally. Published browse and
+detail responses explicitly project sample cases only; hidden test cases are
+not part of participant DTOs. Published problems are immutable, and corrections
+require a replacement problem.
+
 ## Module Implementation Status
 
-Identity registration, authentication, session logout, CSRF bootstrap, and email-based account recovery are implemented. Users profile read/update and public profile reads are implemented with persistence. Administration has scoped permission and audit persistence but no runtime moderation workflow. Other feature packages contain compile-ready domain and layer contracts only: repository interfaces are ports, controller interfaces describe proposed routes, and runtime handlers and persistence adapters are absent. Their behavior remains planned; see the individual module documents and `docs/domain-entity-outline.md` for scope and unresolved contracts.
+Identity registration, authentication, session logout, CSRF bootstrap, and
+email-based account recovery are implemented. Users profile read/update and
+public profile reads are implemented with persistence. Problems is implemented
+as a runtime author/review/publication vertical slice; judging-worker access and
+submission-attempt integration remain planned. Administration has scoped
+permission and audit persistence but no runtime moderation workflow. Other
+feature packages contain compile-ready domain and layer contracts only:
+repository interfaces are ports, controller interfaces describe proposed
+routes, and runtime handlers and persistence adapters are absent. See
+individual module documents and `docs/domain-entity-outline.md` for their scope
+and unresolved contracts.

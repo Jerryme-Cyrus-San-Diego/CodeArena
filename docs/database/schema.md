@@ -4,7 +4,7 @@ The primary database is PostgreSQL. Schema migrations are managed with Flyway.
 
 ## Implemented Identity Tables
 
-Account persistence is owned by the Account module (`code.arena.account.domain` and `code.arena.account.persistence`); password-reset persistence is owned by Identity/Auth (`code.arena.auth`). Profile data is deliberately not part of this schema.
+Account persistence is owned by the Account module (`code.arena.account.domain` and `code.arena.account.persistence`); password-reset persistence is owned by Identity/Auth (`code.arena.auth`). User profile persistence is owned by Users.
 
 `V1__create_identity_tables.sql` creates:
 
@@ -29,7 +29,7 @@ Account persistence is owned by the Account module (`code.arena.account.domain` 
 | `expires_at` | timestamptz | Required |
 | `created_at` | timestamptz | Required |
 
-An index on `account_id` supports per-account token invalidation. Reset tokens are removed atomically when consumed. Profile, problem, contest, submission, and community tables remain planned.
+An index on `account_id` supports per-account token invalidation. Reset tokens are removed atomically when consumed.
 
 ## Implemented Administration Security Tables
 
@@ -60,6 +60,55 @@ The `(account_id, permission)` pair is unique. Authentication loads only the per
 
 Indexes support actor/time and target/time history lookups. The audit entity is Hibernate-immutable and its repository exposes insertion only; database-owner privileges can still modify rows, so immutability is enforced at the application persistence boundary, not by a database trigger.
 
+## Implemented Problem Tables
+
+`V4__create_problem_management_tables.sql` creates:
+
+### `arena_problem`
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | UUID | Primary key |
+| `author_account_id` | UUID | Required FK to `arena_account`, delete restricted |
+| `title` | varchar(120) | Required |
+| `description` | text | Required |
+| `input_format` | text | Required |
+| `output_format` | text | Required |
+| `problem_constraints` | text | Required |
+| `difficulty` | varchar(16) | `EASY`, `MEDIUM`, or `HARD` |
+| `supported_language` | varchar(24) | Required; currently `JAVA` only |
+| `time_limit_millis` | bigint | Required and positive |
+| `memory_limit_bytes` | bigint | Required and positive |
+| `publication_status` | varchar(24) | `DRAFT`, `PENDING_REVIEW`, `PUBLISHED`, `REJECTED`, or `ARCHIVED` |
+
+An index on `(publication_status, difficulty, title, id)` supports public browse
+and filtering.
+
+### `arena_problem_test_case`
+
+Stores `id` (UUID), `problem_id`, `sort_order`, `visibility` (`SAMPLE` or
+`HIDDEN`), `input`, and `expected_output`. `problem_id` cascades on problem
+deletion; visibility and nonnegative ordering are check-constrained; each
+`(problem_id, visibility, sort_order)` is unique.
+
+### `arena_problem_hint`
+
+Stores `id`, `problem_id`, `sort_order`, and `content` (up to 2000 characters).
+Problem deletion cascades; ordering is nonnegative and unique per problem.
+
+### `arena_problem_review`
+
+Stores `id`, `problem_id`, `reviewer_account_id`, `decision` (`APPROVE` or
+`REJECT`), `feedback`, and `created_at`. Problem deletion cascades; reviewer
+Account deletion is restricted. An index on `(problem_id, created_at)` supports
+review history. Each review round is a separate retained row.
+
+Review/archive operations insert into the Administration-owned
+`arena_audit_record` within the same transaction. The schema contains no
+hidden-case encryption or separate judging-worker access mechanism; worker
+integration remains future work.
+
+
 ## Implemented User Profile Table
 
 `V3__create_user_profiles.sql` creates `arena_user_profile`:
@@ -73,6 +122,9 @@ Indexes support actor/time and target/time history lookups. The audit entity is 
 
 The one-to-one profile/account relationship uses `account_id` as the profile primary key. Profiles are inserted on first read or update, not at registration. Database defaults document the initial values; the application initializes display name from the account username.
 
-## Domain Scaffolding Status
+## Remaining Domain Scaffolding
 
-The remaining feature packages contain plain domain records/enums and repository interfaces for planned modules. These records are not JPA entities, and the repository interfaces are persistence ports without Spring Data adapters. No migrations or tables have been added for Problems, Contests, Participation, Submissions, Judging, Leaderboard, Community, moderation/reports, or Notifications. Their data model and persistence ownership must be finalized before schema implementation; see the [domain entity outline](../domain-entity-outline.md).
+Contests, Participation, Submissions, Judging, Leaderboard, Community,
+moderation/reports, and Notifications remain planned and have no corresponding
+tables. Their data model and persistence ownership must be finalized before
+schema implementation; see the [domain entity outline](../domain-entity-outline.md).

@@ -1,19 +1,22 @@
 package code.arena.problems.api.dto;
 
-import java.time.Duration;
+import code.arena.problems.domain.ProblemDifficulty;
+
 import java.util.List;
 import java.util.UUID;
 
 public record ProblemResponse(
         UUID id,
+        UUID authorAccountId,
         String title,
         String description,
         String inputFormat,
         String outputFormat,
         String constraints,
-        String difficulty,
+        ProblemDifficulty difficulty,
         String supportedLanguage,
-        Duration timeLimit,
+        long timeLimitMillis,
         long memoryLimitBytes,
-        List<ProblemSampleResponse> samples) {
+        List<ProblemTestCaseResponse> samples,
+        List<String> hints) {
 }

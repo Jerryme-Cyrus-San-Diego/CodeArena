@@ -4,7 +4,7 @@ This checklist tracks implementation against [`specs.md`](specs.md), the source 
 
 **Status key:** `[x]` implemented; `[ ]` outstanding; `[~]` partially implemented; `[Future]` explicitly excluded from the initial release or reserved for a future release.
 
-The domain-foundation scaffolds provide compile-ready contracts for planned modules. Users now has an implemented profile vertical slice and Administration has permission/audit persistence; remaining module contracts are still scaffolds and do not satisfy their functional feature checkboxes. See the [domain entity outline](domain-entity-outline.md) and [session handoff](session_handoff.md).
+The domain-foundation scaffolds provide compile-ready contracts for planned modules. Users and Problems have implemented vertical slices; Administration has permission/audit persistence, while remaining module contracts are still scaffolds and do not satisfy their functional feature checkboxes. See the [domain entity outline](domain-entity-outline.md) and [session handoff](session_handoff.md).
 
 ## 0. Project Goals and Scope — SRS Sections 1–2
 
@@ -23,7 +23,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Shared Spring Problem Details handling, including custom exception status and error-code mapping.
 - [x] Baseline project, architecture, database, API, development, module, and ADR documentation.
 - [ ] Verify Docker Compose services and application startup together in an environment with a working Docker daemon.
-- [~] Establish PostgreSQL Testcontainers coverage for identity, administration, and profiles; Redis and RabbitMQ integration tests remain outstanding.
+- [~] Establish PostgreSQL Testcontainers coverage for identity, administration, profiles, and problem lifecycle; Redis and RabbitMQ integration tests remain outstanding.
 - [x] Add a CI workflow that runs the Maven verification lifecycle, including PostgreSQL Testcontainers.
 
 ## 2. Functional Requirements — SRS Section 3
@@ -40,7 +40,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Support non-enumerating password-recovery responses and expiring, one-time reset tokens delivered by email.
 - [x] Represent regular and administrative account roles; public registration assigns only `USER`.
 - [x] Define explicit administrative permission grants and load only those authorities; grant-management workflows remain manual.
-- [~] Enforce resource ownership and permission checks for implemented profile operations; remaining domain resources are outstanding.
+- [~] Enforce resource ownership and permission checks for implemented profile and problem operations; remaining domain resources are outstanding.
 - [x] Implement authenticated self-profile viewing/updating and authenticated public profile reads, with ownership enforced from `AccountPrincipal`.
 - [x] Provide a fixed predefined profile-image catalog and validate selected keys.
 - [ ] Implement user statistics, solved/attempted problem summaries, submission history, and contest participation views.
@@ -48,13 +48,13 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 
 ### 2.2 Problem Management — SRS 3.2
 
-- [ ] Browse and view published problems; filter by supported category and difficulty.
-- [ ] Show problem statements, descriptions, constraints, examples, supported language, and execution limits.
+- [x] Browse and view published problems; filter by difficulty with bounded pagination.
+- [x] Show problem statements, descriptions, constraints, samples, supported language, and execution limits.
 - [ ] Track a user's previous attempts and solving status.
-- [ ] Model and enforce Draft, Pending Review, Published, Rejected, and Archived states.
-- [ ] Restrict problem approval/rejection to authorized personnel.
-- [ ] Persist problem author, publication status, optional hints, sample cases, and hidden test cases.
-- [ ] Protect hidden test-case content from participant APIs, logs, and errors.
+- [x] Model and enforce Draft, Pending Review, Published, Rejected, and Archived states.
+- [x] Restrict problem approval/rejection and archiving to `PROBLEM_REVIEW` administrators.
+- [x] Persist problem author, publication status, hints, sample cases, hidden test cases, and review history.
+- [x] Keep hidden test-case content out of participant API responses and validation errors.
 
 ### 2.3 Code Editor and Submissions — SRS 3.3
 
@@ -109,10 +109,10 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 ### 2.8 User-Generated Challenges — SRS 3.8
 
 - [ ] Allow users to propose challenges with problem details, constraints, samples, hidden cases, hints, and suggested difficulty.
-- [ ] Implement administrative review, approval/rejection, and retention of review feedback.
-- [ ] Publish approved challenges and keep rejected challenges and their feedback.
-- [ ] Preserve challenge authorship and restrict edits to the owner or explicitly authorized reviewers.
-- [ ] Define review rules for changes to published challenges.
+- [x] Implement administrative review, approval/rejection, and retention of review feedback.
+- [x] Publish approved challenges and keep rejected challenges and their feedback.
+- [x] Preserve challenge authorship and restrict edits to the owner.
+- [x] Freeze published problems; corrections require a replacement, and an authorized reviewer can archive the old problem.
 - [ ] Allow authorized administrators to add test cases and hints under documented ownership policy.
 
 ### 2.9 Administration and Moderation — SRS 3.9
@@ -121,7 +121,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [ ] Manage accounts; review challenges; facilitate contests; manage contest problems and platform content.
 - [ ] Warn, suspend, or ban users under documented policy.
 - [ ] Review reports and retain moderation history.
-- [ ] Authorize and audit every administrative action.
+- [x] Authorize and audit implemented problem review and archive actions.
 - [ ] Define when administrators may change user-created test cases or hints, including author permission where required.
 
 ### 2.10 Rate Limiting and Resource Protection — SRS 3.10
@@ -140,8 +140,8 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Secure-by-default session cookies (`HttpOnly`, `SameSite=Lax`, `Secure`) and security response headers.
 - [ ] Complete authorization policies and resource ownership checks across domain modules.
 - [ ] Establish security controls and testing for XSS, injection, secret management, and all user-controlled inputs.
-- [ ] Verify hidden-test and cross-user-submission isolation.
-- [ ] Secure and audit administrative operations.
+- [x] Verify hidden-test and cross-user problem ownership isolation.
+- [x] Secure and audit implemented problem-review administrative operations.
 - [ ] Isolate untrusted judging execution as specified in SRS 3.4.
 - [ ] Add authentication, registration, submission, and rate-limit-bypass security testing.
 
@@ -214,7 +214,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Account persistence (dedicated Account feature).
 - [x] Identity/authentication/account security (registration, sessions, recovery; profile management excluded).
 - [~] Users and profiles: profile reads/updates are implemented; progress statistics and history remain outstanding.
-- [ ] Problems.
+- [x] Problems (authoring, publication, review, persistence, and participant-visible reads; judging integration remains outstanding).
 - [ ] Contests and Participation.
 - [ ] Submissions.
 - [ ] Judging.
@@ -237,9 +237,9 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Prevent duplicate account usernames/emails through application checks and database constraints.
 - [ ] Require submissions to reference an existing user and problem.
 - [ ] Preserve original source code and associate final results with judging attempts.
-- [ ] Prevent publication before required problem approval.
-- [ ] Keep hidden test cases inaccessible to ordinary users.
-- [ ] Prevent unauthorized changes to another user's resources.
+- [x] Prevent publication before required problem approval.
+- [x] Keep hidden test cases inaccessible to ordinary users.
+- [x] Prevent unauthorized changes to another user's problem resources.
 - [ ] Enforce contest participation periods.
 - [ ] Prevent duplicate contest registrations where restricted.
 - [ ] Calculate leaderboards according to the documented scoring policy.
@@ -257,8 +257,11 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Security configuration tests cover protected access, CSRF, session-cookie settings, and response headers.
 - [x] Shared exception tests cover status and error-code behavior.
 - [x] Recovery-event tests verify recipient/token redaction.
+- [x] Problem API tests cover draft/review/publication/rejection/archive, owner and reviewer boundaries, validation, pagination, and hidden-case non-disclosure using H2.
+- [x] PostgreSQL Testcontainers test covers problem persistence, review history, audit writes, and hidden-case non-disclosure when Docker is available.
+- [x] Complete Maven verification on the integrated branch: 45 tests, 0 failures, 0 errors; 2 PostgreSQL Testcontainers tests skipped because Docker is unavailable.
 - [x] Profile API tests verify CSRF, lazy-creation side effects, and exact maximum display-name and bio lengths.
-- [x] Current suite: 38 tests, 0 failures, 0 errors; 1 PostgreSQL Testcontainers test is skipped locally because Docker is unavailable.
+- [x] PostgreSQL Testcontainers coverage includes profile visibility, lazy creation, and validation; Docker-backed execution remains required in CI.
 
 ### Outstanding test requirements
 
@@ -266,9 +269,9 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [ ] Unit-test submission state transitions and authorization decisions.
 - [ ] Unit-test validation rules across all domain modules.
 - [ ] Unit-test rate-limit policy calculations.
-- [~] Integration-test PostgreSQL identity/administration persistence; Redis rate limiting, RabbitMQ processing, submissions, contests, and leaderboard updates remain outstanding.
+- [~] Integration-test PostgreSQL identity/administration, profile, and problem persistence; Redis rate limiting, RabbitMQ processing, submissions, contests, and leaderboard updates remain outstanding.
 - [ ] Use Testcontainers for infrastructure-dependent integrations where appropriate.
-- [ ] Test cross-user access, hidden-test exposure, role/permission boundaries, malicious-code isolation, and rate-limit bypass.
+- [~] Test cross-user problem access, hidden-test exposure, and `PROBLEM_REVIEW` boundaries; malicious-code isolation and rate-limit bypass remain outstanding.
 - [ ] Test concurrent submissions, leaderboard updates, duplicate messages, contest registration, and rate-limit enforcement.
 - [ ] Performance-test APIs, queries, submissions, queues, workers, and Redis.
 
@@ -290,7 +293,7 @@ These are intentionally not initial-release checklist items:
 
 - [~] **Phase 1 — Requirements and Domain Modeling:** SRS, module boundaries, and a proposed entity/layer outline are documented; compile-ready structural contracts exist, while complete domain models, relationships, and state transitions remain outstanding.
 - [~] **Phase 2 — Project Foundation:** Spring Boot, PostgreSQL configuration, Flyway, Compose, and H2 testing are present; service startup verification and infrastructure-backed tests remain.
-- [~] **Phase 3 — Identity and Problem Management:** account/authentication/recovery and scoped administrative permission/audit persistence are implemented; profile and problem management remain.
+- [~] **Phase 3 — Identity and Problem Management:** account/authentication/recovery, profile management, and the problem author/review/publication slice are implemented; judging integration remains.
 - [ ] **Phase 4 — Contest Management:** contest creation, participation, scheduling, and contest problems.
 - [ ] **Phase 5 — Submission Management:** submission creation/persistence/lifecycle and RabbitMQ job processing.
 - [ ] **Phase 6 — Judging Infrastructure:** independent workers, Java compilation/execution, isolation, test evaluation, limits, and verdicts.

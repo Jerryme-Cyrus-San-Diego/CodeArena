@@ -1,13 +1,14 @@
 package code.arena.problems.persistence;
 
 import code.arena.problems.domain.Hint;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.UUID;
 
-public interface HintRepository {
+public interface HintRepository extends JpaRepository<Hint, UUID> {
 
-    List<Hint> findByProblemId(UUID problemId);
+    List<Hint> findByProblemIdOrderByPositionAsc(UUID problemId);
 
-    Hint save(Hint hint);
+    void deleteByProblemId(UUID problemId);
 }

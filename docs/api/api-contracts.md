@@ -43,15 +43,36 @@ All profile routes require an authenticated session. A profile is lazily created
 
 Display name must be non-blank and at most 50 characters. Bio is plain text, may be empty, and is limited to 500 characters. The fixed image-key catalog is `default`, `algorithm`, `brackets`, `binary`, and `terminal`. All three profile fields are visible to authenticated users; no visibility toggle is provided. Profile responses contain no account ID, username, email, role, or credentials. Updates always target the account in `AccountPrincipal`; request data cannot select another account.
 
-## Proposed Domain-Module Contracts
+## Problem Management API
 
-Except for the implemented Users profile routes above, the following annotated controller interfaces and DTOs are compile-time scaffolds only. They are not registered Spring MVC handlers: there are no controller implementations, service implementations, or persistence adapters for these modules. Paths and payloads are proposed contracts, not available runtime endpoints or settled API requirements.
+The Problems routes below are implemented. They inherit the global
+authenticated-session and CSRF policies. Ownership is derived from the
+authenticated `AccountPrincipal`, never from request data. Reviewer routes
+require the explicit `PROBLEM_REVIEW` authority.
+
+| Method/path | Access | Request | Success | Failure |
+|---|---|---|---|---|
+| `GET /api/v1/problems?page=0&size=20&difficulty=EASY` | Authenticated | Optional zero-based page, size 1–100, and `EASY`/`MEDIUM`/`HARD` filter | 200, `{items,page,size,totalElements,totalPages}` with published problems and samples/hints only | 400 invalid pagination/filter; 401 anonymous |
+| `GET /api/v1/problems/{problemId}` | Authenticated | None | 200 published problem, samples and hints only | 401 anonymous; 404 missing/unpublished/archived |
+| `POST /api/v1/problems` | Authenticated + CSRF | Problem content, samples, hidden cases, hints | 200 author view in `DRAFT` state | 400 invalid payload; 401 anonymous; 403 CSRF |
+| `GET /api/v1/problems/mine/{problemId}` | Authenticated | None | 200 caller-owned author view, including hidden cases and review history | 401 anonymous; 404 missing/non-owned |
+| `PUT /api/v1/problems/{problemId}` | Authenticated + CSRF | Replacement problem content, samples, hidden cases, hints | 200 author view | 400 invalid payload; 401 anonymous; 404 missing/non-owned; 409 not editable |
+| `POST /api/v1/problems/{problemId}/submit-for-review` | Authenticated + CSRF | None | 200 author view in `PENDING_REVIEW` state | 401 anonymous; 404 missing/non-owned; 409 invalid state or missing sample/hidden case |
+| `GET /api/v1/admin/problems/{problemId}` | `PROBLEM_REVIEW` | None | 200 pending problem author view, including hidden cases | 401 anonymous; 403 missing permission; 404 not pending |
+| `POST /api/v1/admin/problems/{problemId}/reviews` | `PROBLEM_REVIEW` + CSRF | `{decision:"APPROVE"|"REJECT",feedback}` | 200 author view in `PUBLISHED` or `REJECTED` state | 400 invalid/rejection feedback; 401 anonymous; 403 missing permission/CSRF; 404 not pending |
+| `POST /api/v1/admin/problems/{problemId}/archive` | `PROBLEM_REVIEW` + CSRF | None | 200 author view in `ARCHIVED` state | 401 anonymous; 403 missing permission/CSRF; 404 not published |
+
+Public responses never contain `hiddenTestCases`; author/reviewer responses
+include them. A rejected problem may be edited and resubmitted. Published
+problems are immutable, and only published problems can be archived. Review
+records are retained per decision and rejection requires nonblank feedback.
+
+## Other Proposed Domain-Module Contracts
+
+Except for the implemented Users profile and Problems routes above, the following annotated controller interfaces and DTOs are compile-time scaffolds only. They are not registered Spring MVC handlers: there are no controller implementations, service implementations, or persistence adapters for these modules. Paths and payloads are proposed contracts, not available runtime endpoints or settled API requirements.
 
 | Module | Proposed method/path | Intended operation |
 |---|---|---|
-| Problems | `GET /api/v1/problems` | Browse published problems |
-| Problems | `GET /api/v1/problems/{problemId}` | Read a published problem |
-| Problems | `POST /api/v1/problems` | Propose a problem |
 | Contests | `GET /api/v1/contests` | Browse contests |
 | Contests | `GET /api/v1/contests/{contestId}` | Read contest details |
 | Contests | `POST /api/v1/contests` | Create a contest |
@@ -73,4 +94,4 @@ Judging exposes only internal job/result DTOs and an application-service contrac
 
 Protected controller contracts receive the authenticated `AccountPrincipal`; account IDs must not be accepted from request data when they represent the caller. Request DTOs use Jakarta Validation constraints and controller contracts apply `@Valid`. Administrative operations require a named authority rather than a broad `ADMIN` role. The defined grant names are `PROBLEM_REVIEW`, `CONTEST_MANAGEMENT`, and `MODERATION`.
 
-Collection endpoints must use zero-based `page` (default `0`) and `size` (default `20`, maximum `100`) parameters. Sort properties must be allowlisted per endpoint. Responses must include `items`, `page`, `size`, `totalElements`, and `totalPages`. The current domain controller/service interfaces are compile-time scaffolds and still return lists; update them to this convention when runtime list endpoints are implemented. No non-identity endpoint is currently available.
+Collection endpoints must use zero-based `page` (default `0`) and `size` (default `20`, maximum `100`) parameters. Sort properties must be allowlisted per endpoint. Responses must include `items`, `page`, `size`, `totalElements`, and `totalPages`. Problem browse follows this convention; remaining domain collection contracts are still scaffolds.

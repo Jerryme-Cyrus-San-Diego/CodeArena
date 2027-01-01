@@ -1,25 +1,37 @@
 package code.arena.problems.domain;
 
-import java.util.UUID;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Getter;
-import lombok.Setter;
 
+import java.util.UUID;
+
+@Entity
+@Table(name = "arena_problem_hint")
 @Getter
-@Setter
 public class Hint {
+
+    @Id
     private UUID id;
+
+    @Column(name = "problem_id", nullable = false)
     private UUID problemId;
-    private UUID authorAccountId;
+
+    @Column(name = "sort_order", nullable = false)
+    private int position;
+
+    @Column(nullable = false, length = 2000)
     private String content;
 
-    public Hint() {
+    protected Hint() {
     }
 
-    public Hint(UUID id, UUID problemId, UUID authorAccountId, String content) {
+    public Hint(UUID id, UUID problemId, int position, String content) {
         this.id = id;
         this.problemId = problemId;
-        this.authorAccountId = authorAccountId;
+        this.position = position;
         this.content = content;
     }
-
 }

@@ -117,7 +117,7 @@ The application follows a modular monolith pattern with clear boundaries:
 
 ## Current Status
 
-Implemented: the Spring Boot foundation, PostgreSQL/Flyway-backed account persistence, account registration, session authentication/logout, CSRF bootstrap, email password recovery, shared Problem Details handling, and scoped administration permission/audit persistence. Administration grant-management and moderation handlers, along with other domain runtime features, remain planned. See the [implementation checklist](docs/implementation-checklist.md) for SRS status and [domain entity outline](docs/domain-entity-outline.md) for proposed boundaries and unresolved decisions.
+Implemented: the Spring Boot foundation, PostgreSQL/Flyway-backed account persistence, account registration, session authentication/logout, CSRF bootstrap, email password recovery, shared Problem Details handling, scoped administration permission/audit persistence, authenticated user profiles, and the problem author/review/publication lifecycle. Judging integration, administration grant-management/moderation handlers, and the other domain runtime features remain planned. See the [implementation checklist](docs/implementation-checklist.md) for SRS status and [domain entity outline](docs/domain-entity-outline.md) for proposed boundaries and unresolved decisions.
 
 The system follows these development phases:
 

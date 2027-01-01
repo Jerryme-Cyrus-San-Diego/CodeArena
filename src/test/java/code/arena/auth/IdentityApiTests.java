@@ -100,6 +100,10 @@ class IdentityApiTests {
 
     @BeforeEach
     void clearDatabase() {
+        jdbcTemplate.update("DELETE FROM arena_problem_review");
+        jdbcTemplate.update("DELETE FROM arena_problem_hint");
+        jdbcTemplate.update("DELETE FROM arena_problem_test_case");
+        jdbcTemplate.update("DELETE FROM arena_problem");
         passwordResetTokenRepository.deleteAll();
         adminPermissionGrantRepository.deleteAll();
         jdbcTemplate.update("DELETE FROM arena_audit_record");
