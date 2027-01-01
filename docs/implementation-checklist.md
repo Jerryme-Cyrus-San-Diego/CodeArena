@@ -40,7 +40,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Support non-enumerating password-recovery responses and expiring, one-time reset tokens delivered by email.
 - [x] Represent regular and administrative account roles; public registration assigns only `USER`.
 - [x] Define explicit administrative permission grants and load only those authorities; grant-management workflows remain manual.
-- [ ] Enforce resource ownership and permission checks for domain resources.
+- [~] Enforce resource ownership and permission checks for implemented profile operations; remaining domain resources are outstanding.
 - [x] Implement authenticated self-profile viewing/updating and authenticated public profile reads, with ownership enforced from `AccountPrincipal`.
 - [x] Provide a fixed predefined profile-image catalog and validate selected keys.
 - [ ] Implement user statistics, solved/attempted problem summaries, submission history, and contest participation views.
@@ -213,7 +213,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 
 - [x] Account persistence (dedicated Account feature).
 - [x] Identity/authentication/account security (registration, sessions, recovery; profile management excluded).
-- [ ] Users and profiles.
+- [~] Users and profiles: profile reads/updates are implemented; progress statistics and history remain outstanding.
 - [ ] Problems.
 - [ ] Contests and Participation.
 - [ ] Submissions.
@@ -257,6 +257,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Security configuration tests cover protected access, CSRF, session-cookie settings, and response headers.
 - [x] Shared exception tests cover status and error-code behavior.
 - [x] Recovery-event tests verify recipient/token redaction.
+- [x] Profile API tests verify CSRF, lazy-creation side effects, and exact maximum display-name and bio lengths.
 - [x] Current suite: 26 tests pass using H2 and the real Flyway migration.
 
 ### Outstanding test requirements

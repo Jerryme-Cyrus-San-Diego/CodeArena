@@ -148,6 +148,39 @@ class UserProfileApiTests {
     }
 
     @Test
+    void enforcesProfileFieldBoundariesWithoutCreatingProfileOnRejectedUpdates() throws Exception {
+        MockHttpSession session = registerAndLogin("alice", "alice@example.com");
+
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileJson("Alice", "bio", "default")))
+                .andExpect(status().isForbidden());
+        assertEquals(0, profileRepository.count());
+
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileJson("x".repeat(51), "bio", "default")))
+                .andExpect(status().isBadRequest());
+        assertEquals(0, profileRepository.count());
+
+        String displayName = "x".repeat(50);
+        String bio = "y".repeat(500);
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileJson(displayName, bio, "terminal")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value(displayName))
+                .andExpect(jsonPath("$.bio").value(bio))
+                .andExpect(jsonPath("$.predefinedImageKey").value("terminal"));
+        assertEquals(1, profileRepository.count());
+    }
+
+    @Test
     void requiresAuthenticationAndRejectsUnknownPublicProfile() throws Exception {
         mockMvc.perform(get("/api/v1/users/me/profile"))
                 .andExpect(status().isUnauthorized());

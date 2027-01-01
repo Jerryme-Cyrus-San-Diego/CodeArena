@@ -64,7 +64,13 @@ Migration `V3__create_user_profiles.sql` creates `arena_user_profile`. `account_
 
 ## Testing
 
-`UserProfileApiTests` covers H2 lazy creation and defaults, profile validation, public projection, cross-user reads, owner-scoped updates, unknown accounts, authentication, and catalog output. `PostgreSqlIntegrationTests` covers the profile migration, lazy creation, invalid updates, and a second authenticated account reading the public projection against PostgreSQL when Docker is available.
+`UserProfileApiTests` covers H2 lazy creation and defaults, profile validation,
+exact display-name/bio length boundaries, invalid updates not creating or
+mutating a profile, CSRF enforcement, public projection, cross-user reads,
+owner-scoped updates, unknown accounts, authentication, and catalog output.
+`PostgreSqlIntegrationTests` covers the profile migration, lazy creation,
+invalid updates, and a second authenticated account reading the public
+projection against PostgreSQL when Docker is available.
 
 ## Implementation Status
 
