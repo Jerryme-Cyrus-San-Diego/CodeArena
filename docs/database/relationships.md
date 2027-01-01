@@ -5,10 +5,10 @@ Implemented relationship:
 - A password-reset token in the Identity/Auth module belongs to one persistent Account; deleting that Account cascades to its tokens.
 - An Administration permission grant belongs to one Account; deleting that Account cascades to grants.
 - An Administration audit record references its actor Account; account deletion is restricted while audit records exist.
+- A UserProfile has a one-to-one Account relationship through `arena_user_profile.account_id`; deleting the Account cascades to its profile.
 
 Candidate relationships from the SRS and domain scaffolding (not yet mapped or persisted):
 
-- A user profile is associated with one Account; profile creation timing and deletion behavior remain undecided.
 - A Problem has an author Account and may contain sample/hidden test cases, hints, and review information.
 - A Submission references its author Account and a Problem; contest context is optional.
 - A JudgingAttempt references a Submission, and TestCaseResults belong to an attempt; persistence ownership between Judging and Submissions is TBD.

@@ -13,3 +13,4 @@
 | [ADR-0009](ADR-0009-domain-module-contract-scaffolding.md) | Feature-first domain-module contract scaffolding | Accepted |
 | [ADR-0010](ADR-0010-scoped-administration-and-audit.md) | Scoped administrative permissions and append-only audit records | Accepted |
 | [ADR-0011](ADR-0011-local-session-revocation.md) | Local session revocation after password reset | Accepted |
+| [ADR-0012](ADR-0012-user-profile-visibility-and-lifecycle.md) | User profile visibility and lazy lifecycle | Accepted |

@@ -8,6 +8,7 @@ import code.arena.administration.domain.AuditRecord;
 import code.arena.administration.persistence.AdminPermissionGrantRepository;
 import code.arena.administration.persistence.AuditRecordRepository;
 import code.arena.auth.application.AccountUserDetailsService;
+import code.arena.users.persistence.UserProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -30,7 +33,9 @@ import java.time.Instant;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -67,6 +72,9 @@ class PostgreSqlIntegrationTests {
     private AccountUserDetailsService accountUserDetailsService;
 
     @Autowired
+    private UserProfileRepository userProfileRepository;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @MockitoBean
@@ -74,6 +82,8 @@ class PostgreSqlIntegrationTests {
 
     @BeforeEach
     void clearDatabase() {
+        userProfileRepository.deleteAll();
+        jdbcTemplate.update("DELETE FROM password_reset_token");
         jdbcTemplate.update("DELETE FROM arena_audit_record");
         accountRepository.deleteAll();
     }
@@ -100,15 +110,54 @@ class PostgreSqlIntegrationTests {
         adminPermissionGrantRepository.save(
                 new AdminPermissionGrant(account, AdminPermission.MODERATION, Instant.now()));
         assertTrue(accountUserDetailsService.loadUserByUsername("pguser").getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("MODERATION")));
+                .anyMatch(authority -> "MODERATION".equals(authority.getAuthority())));
 
         auditRecordRepository.save(new AuditRecord(
                 account, "ACCOUNT_WARNED", "ACCOUNT", "target-account", "Repeated abuse", Instant.now()));
         assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM arena_audit_record", Integer.class));
+
+        assertEquals(0, userProfileRepository.count());
+        MockHttpSession ownerSession = login("pguser");
+        mockMvc.perform(get("/api/v1/users/me/profile").session(ownerSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("pguser"))
+                .andExpect(jsonPath("$.predefinedImageKey").value("default"));
+        assertEquals(1, userProfileRepository.count());
+
+        mockMvc.perform(put("/api/v1/users/me/profile")
+                        .session(ownerSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\" \",\"bio\":\"bio\","
+                                + "\"predefinedImageKey\":\"invalid\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registrationJson("pgviewer", "pgviewer@example.com")))
+                .andExpect(status().isCreated());
+        MockHttpSession viewerSession = login("pgviewer");
+        mockMvc.perform(get("/api/v1/users/" + account.getId() + "/profile")
+                        .session(viewerSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("pguser"))
+                .andExpect(jsonPath("$.email").doesNotExist());
     }
 
     private static String registrationJson(String username, String email) {
         return "{\"username\":\"" + username + "\",\"email\":\"" + email
                 + "\",\"password\":\"correct-horse-battery\"}";
+    }
+
+    private MockHttpSession login(String username) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\":\"" + username
+                                + "\",\"password\":\"correct-horse-battery\"}"))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
     }
 }

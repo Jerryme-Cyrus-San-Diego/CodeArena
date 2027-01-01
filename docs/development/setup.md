@@ -67,6 +67,10 @@ WHERE id = '<account-id>'::uuid;
 
 Use `PROBLEM_REVIEW` or `CONTEST_MANAGEMENT` only when those scopes are needed. An account's `ADMIN` marker alone does not grant administrative authorities. Grants are loaded on authentication, so changes take effect after the affected user logs in again.
 
+## User Profiles
+
+Profile rows are created lazily on the first authenticated profile read or update. The API exposes the fixed image keys `default`, `algorithm`, `brackets`, `binary`, and `terminal`; the client maps each key to a predefined image asset. Profile fields are public to authenticated users, while Account identity and credential details remain private.
+
 ## SMTP Configuration
 
 Password-recovery messages use SMTP and are delivered asynchronously. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, and an HTTPS `PASSWORD_RESET_URL` in deployed environments. SMTP authentication and STARTTLS are enabled by default; configure credentials with a secret manager and do not commit them. `PASSWORD_RESET_TOKEN_TTL` defaults to `PT30M`.

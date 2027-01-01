@@ -6,7 +6,7 @@ Own the persistent account entity and its identity attributes independently of a
 
 ## Scope
 
-The implemented module contains the account entity, `USER`/`ADMIN` role, and account repository. It does not provide standalone account-management APIs. Authentication uses this model to register and look up credentials; profile management belongs to the planned Users module. Scoped administrative permissions are owned by Administration and are not implied by the account role.
+The implemented module contains the account entity, `USER`/`ADMIN` role, and account repository. It does not provide standalone account-management APIs. Authentication uses this model to register and look up credentials; profile management belongs to the Users module. Scoped administrative permissions are owned by Administration and are not implied by the account role.
 
 ## Responsibilities
 

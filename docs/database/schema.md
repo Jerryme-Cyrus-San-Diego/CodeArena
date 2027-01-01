@@ -60,6 +60,19 @@ The `(account_id, permission)` pair is unique. Authentication loads only the per
 
 Indexes support actor/time and target/time history lookups. The audit entity is Hibernate-immutable and its repository exposes insertion only; database-owner privileges can still modify rows, so immutability is enforced at the application persistence boundary, not by a database trigger.
 
+## Implemented User Profile Table
+
+`V3__create_user_profiles.sql` creates `arena_user_profile`:
+
+| Column | Type | Rules |
+|---|---|---|
+| `account_id` | UUID | Primary key and required FK to `arena_account`, cascade delete |
+| `display_name` | varchar(50) | Required |
+| `bio` | varchar(500) | Required; defaults to empty text |
+| `predefined_image_key` | varchar(24) | Required; defaults to `default`; constrained to the fixed key catalog |
+
+The one-to-one profile/account relationship uses `account_id` as the profile primary key. Profiles are inserted on first read or update, not at registration. Database defaults document the initial values; the application initializes display name from the account username.
+
 ## Domain Scaffolding Status
 
-The other feature packages now contain plain domain records/enums and repository interfaces for planned modules. These records are not JPA entities, and the repository interfaces are persistence ports without Spring Data adapters. No additional migrations or tables have been added for Users, Problems, Contests, Participation, Submissions, Judging, Leaderboard, Community, moderation/reports, or Notifications. Their data model and persistence ownership must be finalized before schema implementation; see the [domain entity outline](../domain-entity-outline.md).
+The remaining feature packages contain plain domain records/enums and repository interfaces for planned modules. These records are not JPA entities, and the repository interfaces are persistence ports without Spring Data adapters. No migrations or tables have been added for Problems, Contests, Participation, Submissions, Judging, Leaderboard, Community, moderation/reports, or Notifications. Their data model and persistence ownership must be finalized before schema implementation; see the [domain entity outline](../domain-entity-outline.md).
