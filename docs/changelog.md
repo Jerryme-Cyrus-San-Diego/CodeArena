@@ -20,3 +20,5 @@
 - Mapped identity exceptions to shared Problem Details, allowed servlet error dispatch, exposed account UUIDs through the authentication principal, and invalidated locally registered sessions after committed password resets.
 - Added scoped administrative permission grants, immutable audit-record persistence, and least-privilege authority loading; runtime grant management and moderation handlers remain planned.
 - Added principal and validation requirements to protected controller contracts, documented pagination conventions, aligned RabbitMQ environment variables, and added PostgreSQL Testcontainers coverage in CI.
+- Implemented the Problems vertical slice: author-owned drafts, review/rejection history, published browse/detail, reviewer-only decisions/archive, sample/hidden test-case persistence, hints, and audit records.
+- Added PostgreSQL migration V4, H2 and Testcontainers problem lifecycle/security tests, and documented the accepted publication and hidden-test visibility policy in ADR-0012.

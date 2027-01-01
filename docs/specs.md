@@ -179,6 +179,19 @@ The system must distinguish between:
 
 Only authorized personnel may approve or reject community-created problems.
 
+The initial problem workflow is `DRAFT → PENDING_REVIEW → PUBLISHED` or
+`DRAFT → PENDING_REVIEW → REJECTED`. Authors may edit drafts and rejected
+problems and resubmit them. Published problems are immutable; corrections require
+a replacement problem, after which an authorized `PROBLEM_REVIEW` administrator
+may archive the old one. Every review decision is retained as a separate record
+with its reviewer, decision, feedback, and timestamp.
+
+Sample and hidden cases use one test-case model with an explicit visibility.
+Published participant-facing problem responses may include samples and hints,
+but never hidden-case contents. Authors may manage their cases before
+publication, and only authorized reviewers may inspect pending submissions'
+hidden cases.
+
 ---
 
 ## 3.3 Code Editor and Submission

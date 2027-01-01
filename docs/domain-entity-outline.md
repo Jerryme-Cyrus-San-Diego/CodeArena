@@ -4,7 +4,7 @@
 
 **Proposed.** This outline maps `docs/specs.md` and the existing module documentation to candidate domain concepts. It is not a new source of requirements. Fields or policies labeled **TBD** must be resolved before they are implemented. Do not mark a proposed concept implemented merely because it is listed here.
 
-Compile-ready structural contracts now exist for the planned modules. Their domain records are not JPA entities, repository interfaces are ports without persistence adapters, and annotated controller interfaces are not runtime handlers. This scaffold does not change the implementation status of the listed features.
+Compile-ready structural contracts remain for the planned modules. The Problems module is now a runtime vertical slice with JPA entities, repositories, implemented controllers/services, and migration V4; the remaining module records and controller contracts are still scaffolding.
 
 ## Package and Layer Convention
 
@@ -40,32 +40,31 @@ Create repositories for aggregate roots and persistence needs, not automatically
 **Derived views:** statistics, solved/attempted problem summaries, submission history, and contest participation. These may be projections rather than stored profile columns.
 **TBD:** profile fields, public/private field policy, image catalog representation, and whether a profile is created at registration or lazily.
 
-### Problem — planned
+### Problem — implemented
 
 **Owner:** `problems`
 **Known properties:** title, description, input/output formats, constraints, examples, difficulty, supported language, time/memory limits, author, publication status.
-**Rules/states:** Draft, Pending Review, Published, Rejected, Archived; publication requires authorization/review.
-**Candidate aggregate children:** sample/hidden test cases and hints.
-**TBD:** versioning behavior, review feedback representation, update rules for published problems, and exact status transitions.
+**Rules/states:** `DRAFT → PENDING_REVIEW → PUBLISHED/REJECTED`; authors may edit drafts/rejected problems and resubmit; published problems are immutable and may be archived by `PROBLEM_REVIEW` administrators. Corrections require a replacement problem.
+**Persistence:** JPA `Problem`, `ProblemRepository`, and `arena_problem` from V4; author Account FK and publication/difficulty browse index.
 
-### Problem Test Case — planned
+### Problem Test Case — implemented
 
 **Owner:** `problems`; worker access mediated through `judging`
 **Known properties:** input, expected output, hidden/sample classification, association to a problem.
 **Rules:** hidden contents never reach ordinary participants or logs/errors; controlled access for judging.
-**TBD:** ordering, comparison configuration, versioning, and encrypted/isolated storage requirements.
+**Persistence:** `ProblemTestCase` and `arena_problem_test_case`, with explicit `SAMPLE`/`HIDDEN` visibility and stable per-visibility ordering. Judging-worker access and comparison configuration remain TBD.
 
-### Hint — planned
+### Hint — implemented
 
 **Owner:** `problems`
 **Known properties:** hint content and associated problem; author/administrator manages hints.
-**TBD:** ordering, release policy, visibility, and whether hint history is retained.
+**Persistence:** ordered `Hint` rows in `arena_problem_hint`; hints are included in published problem responses. Hint history and release scheduling are not implemented.
 
-### Problem Review — planned concept
+### Problem Review — implemented
 
 **Owner:** `problems` with decisions authorized by `administration`
 **Known requirements:** review state, approval/rejection, feedback retained for rejected user-generated challenges.
-**TBD:** separate review entity versus review fields/events on Problem; reviewer identity, timestamps, multiple review rounds, and audit retention.
+**Persistence:** separate `ProblemReview` row per review round with reviewer, decision, feedback, and timestamp. Each review/archive action also writes an Administration audit record. Reviewer/archive actions require `PROBLEM_REVIEW`.
 
 ### Submission — planned
 
@@ -163,7 +162,7 @@ Create repositories for aggregate roots and persistence needs, not automatically
 | `account` | Account (already implemented) | Account persistence used by registration/auth; no independent CRUD service is specified | No independent Account CRUD API is specified |
 | `auth` | Password reset token (already implemented) | Registration, login/session, logout, recovery/reset | Existing auth DTOs and `/api/v1/auth/*` endpoints |
 | `users` | UserProfile, if independently persisted | Profile read/update and derived progress queries | Profile and progress request/response DTOs; exact routes TBD |
-| `problems` | Problem; child persistence for test cases/hints as needed | Discovery, authoring, visibility, review handoff | Participant problem read and authorized author/review DTOs; exact routes TBD |
+| `problems` | Problem; child test cases and hints; retained ProblemReview records | Discovery, authoring, visibility, review, and archive | Implemented participant/author/reviewer DTOs and `/api/v1/problems` plus `/api/v1/admin/problems` routes |
 | `contests` | Contest, ContestProblem; registrations may belong to `participation` | Contest lifecycle, schedules, configuration | Contest read/admin DTOs and explicit contest operations; routes TBD |
 | `participation` | ContestRegistration | Register/cancel and eligibility checks | Participant DTOs and registration endpoints; lifecycle TBD |
 | `submissions` | Submission | Create immutable attempts, retrieve owned history/results, coordinate dispatch | Submission request/status/result DTOs; routes TBD |
