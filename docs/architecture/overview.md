@@ -4,8 +4,8 @@ CodeArena is a Spring Boot modular monolith with independent judging infrastruct
 
 ## Module Boundaries and Status
 
-- Account (`code.arena.account`) owns the persistent account entity, identifier uniqueness, and role. Identity/Auth (`code.arena.auth`) owns registration and credential policies, authentication, sessions, and recovery. Users owns profiles and progress views; profile management is not implemented.
-- Users owns profiles and progress views (**scaffolded; behavior planned**).
+- Account (`code.arena.account`) owns the persistent account entity, identifier uniqueness, and role. Identity/Auth (`code.arena.auth`) owns registration and credential policies, authentication, sessions, and recovery. Users owns profiles and progress views; the profile slice is implemented while progress views remain planned.
+- Users owns profiles and progress views (**profile slice implemented; statistics/history planned**).
 - Problems owns problem lifecycle and test cases (**scaffolded; behavior planned**).
 - Contests and Participation own schedules, registration, and scoring configuration (**scaffolded; behavior planned**).
 - Submissions owns submission records and lifecycle (**scaffolded; behavior planned**).

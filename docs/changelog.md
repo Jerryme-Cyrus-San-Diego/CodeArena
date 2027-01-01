@@ -20,4 +20,5 @@
 - Mapped identity exceptions to shared Problem Details, allowed servlet error dispatch, exposed account UUIDs through the authentication principal, and invalidated locally registered sessions after committed password resets.
 - Added scoped administrative permission grants, immutable audit-record persistence, and least-privilege authority loading; runtime grant management and moderation handlers remain planned.
 - Added principal and validation requirements to protected controller contracts, documented pagination conventions, aligned RabbitMQ environment variables, and added PostgreSQL Testcontainers coverage in CI.
+- Implemented lazy UserProfile persistence, owner-only profile updates, authenticated public profile reads, a fixed image-key catalog, profile validation, PostgreSQL migration V3, and H2/PostgreSQL integration coverage.
 - Added a spec-traceable implementation checklist with completed, partial, outstanding, and future-scope items.

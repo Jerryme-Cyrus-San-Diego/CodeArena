@@ -1,33 +1,40 @@
 # Session Handoff
 
 **Repository:** `Jerryme-Cyrus-San-Diego/CodeArena`
-**Handoff date:** 2026-12-29
-**Current branch:** `fix/phase-0-foundation-hardening`
+**Handoff date:** 2027-01-01
+**Current branch:** `feature/user-profile`
 **Source of truth:** [`specs.md`](specs.md)
 
 ## Current Task and Result
 
-The user approved Phase 0 foundation hardening from `CodeArena_Implementation_Plan.pdf`, followed by Phase 1 user profiles. Phase 0 is implemented on `fix/phase-0-foundation-hardening`, based on the pushed `feature/domain-foundation` head `fa46213`. No commit or push has been made for Phase 0; the user requires approval before committing.
+Phase 0 foundation hardening was committed as `8a7d890 fix: harden authentication and administration` on `fix/phase-0-foundation-hardening`; it has not been pushed. Phase 1 profile implementation is in progress on `feature/user-profile`, branched from Phase 0. The user explicitly requested commits to their respective branches; no push is authorized.
 
 Phase 0 fixes shared exception mapping and error dispatch, adds account UUID principals and after-commit local session revocation on password reset, adds scoped administrative grants and immutable audit persistence, updates protected controller contracts with principal/validation requirements, establishes pagination conventions, aligns RabbitMQ environment names, untracks `.claude/settings.json` while preserving the local file, and adds PostgreSQL Testcontainers tests plus GitHub Actions CI.
 
-Administration runtime handlers and grant-management workflows remain planned. Scoped grants are loaded at authentication; a role-only `ADMIN` account receives no broad administrative authority. Session revocation is process-local and takes effect when an expired session next makes a request. The Phase 1 profile work has not started.
+Phase 1 decisions: display name, bio, and fixed image key; lazy creation on first read/update; authenticated users can read those public profile fields; Account details remain private; only the owner can update. Statistics and history remain deferred until their source modules exist.
+
+The profile vertical slice is implemented. Full `clean verify` passed: **36 tests, 0 failures, 0 errors, 1 skipped**. Five profile API tests passed against H2. The PostgreSQL Testcontainers test was skipped because Docker Desktop's Linux engine pipe was unavailable (`docker info` could not connect); CI is configured to run it with Docker. The profile branch still requires commit; no push is authorized.
+
+Problem management has not started. Before it begins, settle problem state transitions, review representation, and participant-vs-worker test-case visibility, then implement it on a separate `feature/problem-management` branch based on Phase 0 (not including the separate profile feature branch unless integration is explicitly requested). Contests, judging, leaderboards, community, notifications, observability, and deployment remain deferred.
 
 ## Branch and Repository State
 
-- Current branch `fix/phase-0-foundation-hardening` is based on `feature/domain-foundation` at `fa46213`; that feature branch contains the completed scaffolding history.
-- Phase 0 source, tests, configuration, and documentation remain uncommitted. No push has occurred.
+- Current branch `feature/user-profile` is based on `fix/phase-0-foundation-hardening` at `8a7d890`.
+- Phase 0 commit `8a7d890` is present on the local dedicated fix branch and is not pushed.
+- Phase 1 changes are not yet committed. No push has occurred.
 - `.claude/settings.json` is removed from the Git index and remains present locally; do not restore it to tracking.
 - The previous feature-domain scaffolding commit was already committed and pushed. The current Phase 0 changes are isolated from it on the dedicated fix branch.
 - The documentation checklist commit `6861fe2` exists on `main`/`origin/main`; its checklist file was restored into this branch and updated to describe the scaffold-only status.
 - Auth/security work remains inherited from `feature/auth`; no security-only work was moved or duplicated.
 - The domain scaffolding and documentation are committed and pushed as `feature/domain-foundation`; see the commit history for the resulting commit. Do not discard or overwrite later user changes.
 
-## Source Changes
+## Phase 1 Source Changes
 
-Phase 0 adds authentication principal/session handling, `AdminPermission`/grant and audit-record persistence, Flyway migration V2, PostgreSQL integration tests, and a CI workflow. Protected API contracts receive the principal and validate request bodies. The existing RabbitMQ variables now match between Compose and Spring configuration.
+Phase 1 adds a mapped UserProfile, fixed ProfileImageKey catalog, JPA repository, serialized lazy creation, service and REST controller, public read projection, owner-derived updates, Flyway migration V3, and H2/PostgreSQL test coverage.
 
-The feature scaffolding described below is the already-committed baseline, not part of the current uncommitted Phase 0 diff.
+The existing uncommitted repository change that extends `UserProfileRepository` from `JpaRepository` was preserved and integrated. The unrelated untracked `.github/skills/token-optimization/SKILL.md` remains user-owned and must not be included in the Phase 1 commit.
+
+Phase 0 source, test, configuration, and documentation changes are already contained in commit `8a7d890`.
 
 The scaffold adds approximately 77 Java files under `src/main/java/code/arena/`:
 
@@ -40,7 +47,7 @@ The scaffold adds approximately 77 Java files under `src/main/java/code/arena/`:
 - `administration`: report/moderation concepts and proposed action contract.
 - `notifications`: notification concept and proposed recipient read contract.
 
-Controller interfaces are not registered runtime handlers. Repository interfaces are ports, not Spring Data repositories. Domain records/enums are not JPA entities. Judging intentionally has no participant CRUD controller. Account and Auth implementation remain in `code.arena.account` and `code.arena.auth`.
+Except for the Users profile vertical slice, controller interfaces are not registered runtime handlers, repository interfaces are ports rather than Spring Data repositories, and domain records/enums are not JPA entities. Judging intentionally has no participant CRUD controller. Account and Auth implementation remain in `code.arena.account` and `code.arena.auth`.
 
 ## Documentation Updated
 
@@ -53,18 +60,21 @@ Controller interfaces are not registered runtime handlers. Repository interfaces
 - `docs/architecture/modules/*.md`: status and boundaries updated; added `participation.md` and `notifications.md`.
 - `docs/decisions/ADR-0009-domain-module-contract-scaffolding.md` and `docs/decisions/README.md`: documented the accepted structural scaffolding conventions.
 - `docs/changelog.md` and `README.md`: documented scaffold-only status and linked the checklist/outline.
-- Phase 0 updates `docs/architecture/modules/{account,identity,administration}.md`, architecture overview/system design, API contracts, database schema/relationships, development setup/conventions, changelog, and this handoff.
-- Added [ADR-0010](decisions/ADR-0010-scoped-administration-and-audit.md) for scoped permissions/audit storage and [ADR-0011](decisions/ADR-0011-local-session-revocation.md) for local session revocation.
+- Phase 0 updates `docs/architecture/modules/{account,identity,administration}.md`, architecture overview/system design, API contracts, database schema/relationships, development setup/conventions, changelog, and ADRs 0010/0011.
+- Phase 1 updates Users module, API, database schema/relationships, architecture overview/system design, entity outline, checklist, setup, changelog, and ADR index.
+- Added [ADR-0012](decisions/ADR-0012-user-profile-visibility-and-lifecycle.md) for profile field scope, public projection, and lazy creation.
 
 ## Validation
 
 On `feature/domain-foundation`, the initial `.\mvnw.cmd clean test-compile` surfaced 41 distinct compiler diagnostics in the duplicate legacy package tree. After removing that conflicting tree, `.\mvnw.cmd clean test` succeeded: **26 tests, 0 failures, 0 errors, 0 skipped**.
 
-On `fix/phase-0-foundation-hardening`, `.\mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: **31 tests, 0 failures, 0 errors, 0 skipped**. PostgreSQL 17 Testcontainers ran locally and verified Flyway schema creation, identity behavior, permission persistence, and audit persistence. `docker compose config` and an explicit RabbitMQ-variable resolution check passed. `git diff HEAD --check` passed; only a benign line-ending warning for `compose.yaml` appeared.
+On `fix/phase-0-foundation-hardening`, `.\mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: **31 tests, 0 failures, 0 errors, 0 skipped**. PostgreSQL 17 Testcontainers ran locally and verified Flyway schema creation, identity behavior, permission persistence, and audit persistence.
+
+On `feature/user-profile`, `.\mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: **36 tests, 0 failures, 0 errors, 1 skipped**. All five `UserProfileApiTests` passed against H2. The PostgreSQL Testcontainers integration test is present but skipped because the local Docker Desktop Linux engine pipe was unavailable. IntelliJ project rebuild succeeded with no problems; `git diff --check` passed.
 
 ## Important Unresolved Decisions
 
-Do not invent implementation policies for the unresolved items in `docs/domain-entity-outline.md`, including profile fields/image catalog, Problem review representation and versioning, judging-attempt persistence ownership/retries, contest participation ownership, scoring/tie-break rules, challenge revision rules, moderation/report/audit schema, and notification persistence/delivery. Resolve these before creating mappings, migrations, runtime APIs, or behavior.
+Profile field scope, image catalog, visibility, and lazy creation are settled in ADR-0012. Remaining decisions in `docs/domain-entity-outline.md` include Problem review representation and versioning, judging-attempt persistence ownership/retries, contest participation ownership, scoring/tie-break rules, challenge revision rules, report states, and notification persistence/delivery. Resolve the relevant decisions before implementing those modules.
 
 ## Prior Session Work
 
@@ -76,6 +86,6 @@ Do not invent implementation policies for the unresolved items in `docs/domain-e
 
 ## Next Steps
 
-1. Ask the user before committing Phase 0. Do not push without explicit authorization.
-2. After Phase 0 is committed, start Phase 1 from it on `feature/user-profile`; implement profile read/update, lazy profile creation, fixed image-key catalog, ownership checks, PostgreSQL tests, and documentation as previously approved.
-3. Before marking other scaffolded modules implemented, resolve their TBD requirements, add persistence/runtime behavior and focused tests, and update their module/API/database documentation.
+1. Complete Phase 1 full-suite validation, code review, and `git diff --check`; commit it on `feature/user-profile` using Conventional Commits. Do not push without explicit authorization.
+2. Then start `feature/problem-management` from Phase 0 and resolve required problem-state, review, and hidden-test access rules before implementation.
+3. Keep later phases deferred as directed; do not broaden the problem branch into contests, judging, leaderboards, community, notifications, or operations tooling.

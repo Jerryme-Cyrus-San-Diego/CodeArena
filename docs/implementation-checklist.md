@@ -4,12 +4,12 @@ This checklist tracks implementation against [`specs.md`](specs.md), the source 
 
 **Status key:** `[x]` implemented; `[ ]` outstanding; `[~]` partially implemented; `[Future]` explicitly excluded from the initial release or reserved for a future release.
 
-The domain-foundation scaffolds add compile-ready domain records/enums, repository ports, DTOs, service interfaces, and annotated controller interfaces for planned modules. These are structural contracts only; they do not satisfy functional feature checkboxes below because no runtime handlers, service implementations, persistence adapters, or non-identity migrations exist. See the [domain entity outline](domain-entity-outline.md) and [session handoff](session_handoff.md).
+The domain-foundation scaffolds provide compile-ready contracts for planned modules. Users now has an implemented profile vertical slice and Administration has permission/audit persistence; remaining module contracts are still scaffolds and do not satisfy their functional feature checkboxes. See the [domain entity outline](domain-entity-outline.md) and [session handoff](session_handoff.md).
 
 ## 0. Project Goals and Scope — SRS Sections 1–2
 
 - [ ] Deliver the full competitive-programming platform experience: individual problem solving, scheduled competitions, community contribution, reliable judging, progress tracking, fairness, and scalable maintainability. The detailed work is tracked below.
-- [~] Initial included scope is defined by SRS Section 2.1; account/authentication is implemented, while the other included capabilities remain open below.
+- [~] Initial included scope is defined by SRS Section 2.1; account/authentication and the basic profile slice are implemented, while the other included capabilities remain open below.
 - [x] Keep these SRS initial-release exclusions out of the implementation: media uploads, user-uploaded profile pictures, AI solutions/predictive completion, additional languages, team competitions, mobile applications, public third-party APIs, and paid subscriptions.
 
 ## 1. Foundation and Shared Capabilities
@@ -23,7 +23,7 @@ The domain-foundation scaffolds add compile-ready domain records/enums, reposito
 - [x] Shared Spring Problem Details handling, including custom exception status and error-code mapping.
 - [x] Baseline project, architecture, database, API, development, module, and ADR documentation.
 - [ ] Verify Docker Compose services and application startup together in an environment with a working Docker daemon.
-- [~] Establish PostgreSQL Testcontainers coverage for identity and administration; Redis and RabbitMQ integration tests remain outstanding.
+- [~] Establish PostgreSQL Testcontainers coverage for identity, administration, and profiles; Redis and RabbitMQ integration tests remain outstanding.
 - [x] Add a CI workflow that runs the Maven verification lifecycle, including PostgreSQL Testcontainers.
 
 ## 2. Functional Requirements — SRS Section 3
@@ -39,10 +39,10 @@ The domain-foundation scaffolds add compile-ready domain records/enums, reposito
 - [x] Require CSRF protection for state-changing requests and expose a non-cacheable CSRF bootstrap endpoint.
 - [x] Support non-enumerating password-recovery responses and expiring, one-time reset tokens delivered by email.
 - [x] Represent regular and administrative account roles; public registration assigns only `USER`.
-- [x] Define explicit administrative permission grants separate from the account role; runtime grant-management workflows remain planned.
-- [ ] Enforce resource ownership and permission checks for domain resources.
-- [ ] Implement profile viewing and updates.
-- [ ] Provide predefined profile-image selection.
+- [x] Define explicit administrative permission grants and load only those authorities; grant-management workflows remain manual.
+- [~] Enforce resource ownership and permission checks for implemented profile operations; remaining domain resources are outstanding.
+- [x] Implement authenticated self-profile viewing/updating and authenticated public profile reads, with ownership enforced from `AccountPrincipal`.
+- [x] Provide a fixed predefined profile-image catalog and validate selected keys.
 - [ ] Implement user statistics, solved/attempted problem summaries, submission history, and contest participation views.
 - [ ] Decide and implement verified-email onboarding, account lockout, and authentication/registration rate limits.
 
@@ -213,7 +213,7 @@ The domain-foundation scaffolds add compile-ready domain records/enums, reposito
 
 - [x] Account persistence (dedicated Account feature).
 - [x] Identity/authentication/account security (registration, sessions, recovery; profile management excluded).
-- [ ] Users and profiles.
+- [~] Users and profiles: profile reads/updates are implemented; progress statistics and history remain outstanding.
 - [ ] Problems.
 - [ ] Contests and Participation.
 - [ ] Submissions.
@@ -257,7 +257,8 @@ The domain-foundation scaffolds add compile-ready domain records/enums, reposito
 - [x] Security configuration tests cover protected access, CSRF, session-cookie settings, and response headers.
 - [x] Shared exception tests cover status and error-code behavior.
 - [x] Recovery-event tests verify recipient/token redaction.
-- [x] Current suite: 32 tests, 0 failures, 0 errors; 1 PostgreSQL Testcontainers test is skipped locally because Docker is unavailable.
+- [x] Profile API tests verify CSRF, lazy-creation side effects, and exact maximum display-name and bio lengths.
+- [x] Current suite: 38 tests, 0 failures, 0 errors; 1 PostgreSQL Testcontainers test is skipped locally because Docker is unavailable.
 
 ### Outstanding test requirements
 

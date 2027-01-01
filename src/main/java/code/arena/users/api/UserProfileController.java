@@ -9,15 +9,25 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+
+import java.util.List;
+import java.util.UUID;
 
 @RequestMapping("/api/v1/users")
 public interface UserProfileController {
 
     @GetMapping("/me/profile")
-    UserProfileResponse getProfile(@AuthenticationPrincipal AccountPrincipal principal);
+    UserProfileResponse getOwnProfile(@AuthenticationPrincipal AccountPrincipal principal);
 
     @PutMapping("/me/profile")
-    UserProfileResponse updateProfile(
+    UserProfileResponse updateOwnProfile(
             @AuthenticationPrincipal AccountPrincipal principal,
             @Valid @RequestBody UpdateUserProfileRequest request);
+
+    @GetMapping("/{accountId}/profile")
+    UserProfileResponse getPublicProfile(@PathVariable UUID accountId);
+
+    @GetMapping("/profile-images")
+    List<String> getProfileImageKeys();
 }
