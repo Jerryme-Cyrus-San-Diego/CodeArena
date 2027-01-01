@@ -189,6 +189,35 @@ class IdentityApiTests {
     }
 
     @Test
+    void acceptsUsernameLengthBoundariesAndRejectsValuesOutsideThem() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registrationJson("abc", "minimum@example.com", PASSWORD)))
+                .andExpect(status().isCreated());
+
+        String maximumUsername = "a".repeat(32);
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registrationJson(maximumUsername, "maximum@example.com", PASSWORD)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registrationJson("ab", "short@example.com", PASSWORD)))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registrationJson("a".repeat(33), "long@example.com", PASSWORD)))
+                .andExpect(status().isBadRequest());
+        assertEquals(2, accountRepository.count());
+    }
+
+    @Test
     void rejectsRegistrationWithoutCsrfToken() throws Exception {
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
