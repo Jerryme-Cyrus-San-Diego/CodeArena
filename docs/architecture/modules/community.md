@@ -37,11 +37,11 @@ Planned concepts include comment/discussion, hint, shared solution, author, and 
 
 ## Public Interfaces
 
-No community API or service is implemented. Planned interfaces include comments, hints, and solution operations, subject to the stated authorization contracts.
+`CommunityController`, DTOs, and `CommunityService` define proposed comment and shared-solution contracts. The controller is an annotated interface, not a registered Spring MVC handler; hints remain owned by Problems. No service implementation exists.
 
 ## Database Design
 
-No community-content tables exist. Relations, moderation history, and visibility representation remain to be designed.
+Comment and solution repository interfaces are persistence ports only. No JPA adapters or content tables exist. Relations, moderation history, and visibility representation remain to be designed.
 
 ## Security
 
@@ -57,4 +57,4 @@ Future tests must cover comment ownership, hint access, solved-user solution vis
 
 ## Implementation Status
 
-**Planned.** Comments, hints, solutions, moderation workflows, and APIs are not implemented.
+**Scaffolded, behavior planned.** Comment/solution domain records, repository ports, DTOs, service contract, and proposed controller interface exist. Runtime APIs, persistence, visibility checks, editing/moderation workflows, and hint management are not implemented.

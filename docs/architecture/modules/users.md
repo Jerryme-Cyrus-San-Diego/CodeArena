@@ -35,11 +35,11 @@ Planned concepts include a user profile and profile-image selection, associated 
 
 ## Public Interfaces
 
-No user-profile API or cross-module service is implemented. Planned interfaces include profile retrieval/update and progress views; their exact contracts remain to be designed.
+`UserProfileController`, request/response DTOs, and `UserProfileService` define a proposed profile read/update contract. The controller is an annotated interface, not a registered Spring MVC handler; no service implementation or progress API is available.
 
 ## Database Design
 
-No profile tables or columns exist. The `arena_account` schema is owned by the Account module; profile attributes and relationships will be documented before implementation.
+`UserProfileRepository` is a persistence port only. No profile tables or JPA persistence adapter exist. The `arena_account` schema is owned by the Account module; profile attributes and relationships remain to be finalized.
 
 ## Security
 
@@ -55,4 +55,4 @@ Future tests must cover profile validation, ownership isolation, permitted publi
 
 ## Implementation Status
 
-**Planned.** Account persistence is implemented in `code.arena.account` and authentication in `code.arena.auth`; profile management, statistics, and profile persistence are not implemented.
+**Scaffolded, behavior planned.** Domain record, repository port, DTOs, service contract, and proposed controller interface exist. Account persistence is implemented in `code.arena.account` and authentication in `code.arena.auth`; profile management, statistics, and profile persistence are not implemented.

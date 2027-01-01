@@ -38,11 +38,11 @@ Planned concepts include `Submission`, language, submission status, verdict, jud
 
 ## Public Interfaces
 
-No submission API, service, or broker contract is implemented. Planned interfaces include submission creation, status/result retrieval, owned history, and judging-result handling.
+`SubmissionController`, DTOs, and `SubmissionService` define proposed submission, owned-history, and owned-detail contracts. The controller is an annotated interface, not a registered Spring MVC handler; no service implementation or broker contract exists.
 
 ## Database Design
 
-No submission, attempt, or test-result tables exist. Schema, state constraints, idempotency keys, and indexes remain to be designed.
+`SubmissionRepository` is a persistence port only. No JPA adapter or submission, attempt, or test-result tables exist. Schema, state constraints, idempotency keys, and indexes remain to be designed.
 
 ## Security
 
@@ -58,4 +58,4 @@ Future tests must cover validation, immutable history, ownership isolation, lega
 
 ## Implementation Status
 
-**Planned.** Submission persistence, lifecycle, APIs, broker integration, and result handling are not implemented.
+**Scaffolded, behavior planned.** Domain records/enums, repository port, DTOs, service contract, and proposed controller interface exist. Persistence, lifecycle enforcement, runtime APIs, broker integration, and result handling are not implemented.

@@ -5,12 +5,16 @@ CodeArena is a Spring Boot modular monolith with independent judging infrastruct
 ## Module Boundaries and Status
 
 - Account (`code.arena.account`) owns the persistent account entity, identifier uniqueness, and role. Identity/Auth (`code.arena.auth`) owns registration and credential policies, authentication, sessions, and recovery. Users owns profiles and progress views; profile management is not implemented.
-- Problems owns problem lifecycle and test cases (**planned**).
-- Contests owns scheduling, participation, and scoring configuration (**planned**).
-- Submissions owns submission records and lifecycle (**planned**).
-- Judging orchestrates asynchronous evaluation and persists outcomes (**planned**).
-- Leaderboard calculates and exposes rankings (**planned**).
-- Community owns discussions, hints, and solutions (**planned**).
-- Administration owns moderation and auditable administrative actions (**planned**).
+- Users owns profiles and progress views (**scaffolded; behavior planned**).
+- Problems owns problem lifecycle and test cases (**scaffolded; behavior planned**).
+- Contests and Participation own schedules, registration, and scoring configuration (**scaffolded; behavior planned**).
+- Submissions owns submission records and lifecycle (**scaffolded; behavior planned**).
+- Judging orchestrates asynchronous evaluation and persists outcomes (**scaffolded; workers and behavior planned**).
+- Leaderboard calculates and exposes rankings (**scaffolded; scoring/projection planned**).
+- Community owns discussions, hints, and solutions (**scaffolded; behavior planned**).
+- Administration owns explicit permission grants and append-only audit persistence (**partially implemented; moderation behavior planned**).
+- Notifications owns user-facing system notifications (**scaffolded; delivery behavior planned**).
 
-The implemented authentication feature is a vertical package under `src/main/java/code/arena/auth`, separated into `api`, `application`, `domain`, `infrastructure`, `persistence`, and `security`. The independent account feature is under `src/main/java/code/arena/account`, with `domain` and `persistence` packages. Auth tests are under `src/test/java/code/arena/auth`; shared exception handling remains under `code.arena.shared.exception`. Other domain modules and their resource-specific authorization policies remain planned.
+The implemented authentication feature is a vertical package under `src/main/java/code/arena/auth`, separated into `api`, `application`, `domain`, `infrastructure`, `persistence`, and `security`. The independent account feature is under `src/main/java/code/arena/account`, with `domain` and `persistence` packages. Other modules now have compile-ready domain records, repository ports, DTOs, application-service contracts, and proposed controller interfaces under their feature packages. These are not yet backed by persistence adapters, service implementations, or runtime controllers. Auth tests are under `src/test/java/code/arena/auth`; shared exception handling remains under `code.arena.shared.exception`.
+
+Administration permission grants are loaded when credentials are authenticated. A user's `ADMIN` account marker does not bypass scoped permission checks. Password reset expires sessions tracked by the local application instance after its database transaction commits; session storage is not yet shared across instances.

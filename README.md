@@ -10,7 +10,7 @@ A competitive programming platform that encourages programmers to improve their 
 
 ## Features
 
-The sections below describe the product scope in the SRS; they are not a claim that every feature is currently implemented. See the [implementation checklist](docs/implementation-checklist.md) for verified completion status.
+The sections below describe the product scope in the SRS; they are not a claim that every feature is currently implemented. See the [implementation checklist](docs/implementation-checklist.md) for verified implementation status.
 
 ### Problem-Solving
 - Browse and solve algorithmic and data-structure problems
@@ -69,13 +69,15 @@ code-arena/
 ├── src/
 │   ├── main/
 │   │   ├── java/
-│   │   │   └── com/code/arena/        # Main application packages
+│   │   │   └── code/arena/            # Feature-first application packages
 │   │   └── resources/
 │   ├── test/
 │   │   └── java/
 │   ├── test/resources/
 ├── docs/
 │   ├── specs.md                        # Software Requirements Specification
+│   ├── implementation-checklist.md     # SRS requirement status
+│   ├── domain-entity-outline.md        # Entity and layer outline
 │   ├── architecture/                   # System design documentation
 │   │   ├── overview.md
 │   │   ├── system-design.md
@@ -115,9 +117,9 @@ The application follows a modular monolith pattern with clear boundaries:
 
 ## Current Status
 
-Implemented today: the Spring Boot foundation, PostgreSQL/Flyway-backed account persistence, account registration, session authentication/logout, CSRF bootstrap, email password recovery, and shared Problem Details handling. Profiles, problem management, submissions, judging, contests, community, administration, rate limiting, and observability are not implemented yet.
+Implemented: the Spring Boot foundation, PostgreSQL/Flyway-backed account persistence, account registration, session authentication/logout, CSRF bootstrap, email password recovery, shared Problem Details handling, and scoped administration permission/audit persistence. Administration grant-management and moderation handlers, along with other domain runtime features, remain planned. See the [implementation checklist](docs/implementation-checklist.md) for SRS status and [domain entity outline](docs/domain-entity-outline.md) for proposed boundaries and unresolved decisions.
 
-See the [spec-traceable implementation checklist](docs/implementation-checklist.md) for all SRS requirements and phase status. The system follows these development phases:
+The system follows these development phases:
 
 - **Phase 1** - Requirements and Domain Modeling
 - **Phase 2** - Project Foundation (PostgreSQL, Redis, RabbitMQ, Docker)

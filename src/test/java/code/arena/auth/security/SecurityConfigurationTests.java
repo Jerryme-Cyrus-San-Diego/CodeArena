@@ -1,5 +1,8 @@
 package code.arena.auth.security;
 
+import code.arena.administration.api.AdministrationController;
+import code.arena.administration.api.dto.ModerationActionRequest;
+import code.arena.administration.api.dto.ModerationActionResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,6 +12,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -18,8 +22,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.servlet.DispatcherType;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,6 +34,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -103,12 +113,70 @@ class SecurityConfigurationTests {
                 .andExpect(content().string("changed"));
     }
 
+    @Test
+    void permitsErrorDispatcherRequestsSoApplicationErrorsAreNotMasked() throws Exception {
+        mockMvc.perform(get("/_test/security/error-dispatch")
+                        .with(request -> {
+                            request.setDispatcherType(DispatcherType.ERROR);
+                            return request;
+                        }))
+                .andExpect(status().isOk())
+                .andExpect(content().string("error dispatch reached"));
+    }
+
+    @Test
+    void appliesModerationContractAuthorityPrincipalAndValidation() throws Exception {
+        String validRequest = "{\"targetAccountId\":\"" + UUID.randomUUID()
+                + "\",\"actionType\":\"WARN\",\"reason\":\"Repeated abuse\"}";
+
+        mockMvc.perform(post("/api/v1/admin/moderation/actions")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRequest))
+                .andExpect(status().isUnauthorized());
+
+        AccountPrincipal roleOnlyAdmin = new AccountPrincipal(
+                UUID.randomUUID(), "role-only-admin", "password",
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        mockMvc.perform(post("/api/v1/admin/moderation/actions")
+                        .with(csrf())
+                        .with(user(roleOnlyAdmin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRequest))
+                .andExpect(status().isForbidden());
+
+        UUID moderatorId = UUID.randomUUID();
+        AccountPrincipal moderator = new AccountPrincipal(
+                moderatorId, "moderator", "password",
+                List.of(new SimpleGrantedAuthority("MODERATION")));
+        mockMvc.perform(post("/api/v1/admin/moderation/actions")
+                        .with(csrf())
+                        .with(user(moderator))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRequest))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.administratorAccountId").value(moderatorId.toString()));
+
+        mockMvc.perform(post("/api/v1/admin/moderation/actions")
+                        .with(csrf())
+                        .with(user(moderator))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"actionType\":\"WARN\",\"reason\":\"\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     static class TestWebConfiguration {
 
         @Bean
         TestSecurityController testSecurityController() {
             return new TestSecurityController();
+        }
+
+        @Bean
+        TestAdministrationController testAdministrationController() {
+            return new TestAdministrationController();
         }
     }
 
@@ -123,6 +191,24 @@ class SecurityConfigurationTests {
         @PostMapping("/_test/security/change")
         String changeResource() {
             return "changed";
+        }
+
+        @GetMapping("/_test/security/error-dispatch")
+        String errorDispatchResource() {
+            return "error dispatch reached";
+        }
+
+    }
+
+    @RestController
+    static class TestAdministrationController implements AdministrationController {
+
+        @Override
+        public ModerationActionResponse recordModerationAction(
+                AccountPrincipal principal, ModerationActionRequest request) {
+            return new ModerationActionResponse(
+                    UUID.randomUUID(), principal.getAccountId(), request.targetAccountId(),
+                    request.actionType(), Instant.now());
         }
     }
 }

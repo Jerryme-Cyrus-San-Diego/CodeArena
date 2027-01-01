@@ -6,7 +6,7 @@ Own the persistent account entity and its identity attributes independently of a
 
 ## Scope
 
-The implemented module contains the account entity, `USER`/`ADMIN` role, and account repository. It does not provide standalone account-management APIs. Authentication uses this model to register and look up credentials; profile management belongs to the planned Users module.
+The implemented module contains the account entity, `USER`/`ADMIN` role, and account repository. It does not provide standalone account-management APIs. Authentication uses this model to register and look up credentials; profile management belongs to the planned Users module. Scoped administrative permissions are owned by Administration and are not implied by the account role.
 
 ## Responsibilities
 
@@ -26,6 +26,7 @@ The implemented module contains the account entity, `USER`/`ADMIN` role, and acc
 
 - Username and email are unique and stored in canonical lowercase form by the registration flow.
 - Public registration assigns only `USER`.
+- `ADMIN` is an account classification, not a blanket authorization grant. Backend administrative capabilities require explicit scoped grants owned by Administration.
 - Password hashes are persisted; raw credentials are never stored.
 - Account deletion cascades to associated password-reset tokens.
 - Profile fields and statistics are not part of this entity.
@@ -46,7 +47,7 @@ The implemented module contains the account entity, `USER`/`ADMIN` role, and acc
 
 ## Security
 
-Account records contain credential hashes and are not exposed directly from APIs. Public responses use dedicated response records. Administrative role assignment is not available through public registration.
+Account records contain credential hashes and are not exposed directly from APIs. Public responses use dedicated response records. Administrative role assignment is not available through public registration. Account role alone does not confer the authority to review problems, manage contests, or moderate content.
 
 ## Failure Handling
 

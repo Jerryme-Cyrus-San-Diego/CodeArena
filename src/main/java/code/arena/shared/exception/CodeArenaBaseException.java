@@ -17,6 +17,12 @@ public class CodeArenaBaseException extends RuntimeException {
         this.errorCode = status.name();
     }
 
+    public CodeArenaBaseException(String message, HttpStatus status, Throwable cause) {
+        super(message, cause);
+        this.status = status;
+        this.errorCode = status.name();
+    }
+
     public HttpStatus getStatus() {
         return status;
     }

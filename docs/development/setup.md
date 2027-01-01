@@ -26,7 +26,7 @@ Run tests:
 .\mvnw.cmd test
 ```
 
-Tests activate the `test` profile, which overrides database settings with an in-memory H2 PostgreSQL-compatible database and runs the real Flyway migrations. Docker is not required.
+Most tests activate the `test` profile, which uses an in-memory H2 PostgreSQL-compatible database and runs the real Flyway migrations. `PostgreSqlIntegrationTests` starts PostgreSQL 17 with Testcontainers and exercises migrations and HTTP error mapping against PostgreSQL; it is skipped when Docker is unavailable locally. CI runs with Docker and executes the complete `verify` lifecycle.
 
 ## Code Layout
 
@@ -45,6 +45,27 @@ The persistent account model is a separate feature under `src/main/java/code/are
 - `persistence`: account repository.
 
 Authentication tests mirror this layout under `src/test/java/code/arena/auth`. Shared exception handling remains under `code.arena.shared.exception`. Other functional modules are documented as planned until implementation exists.
+
+## RabbitMQ Configuration
+
+Compose and Spring Boot use the same `RABBITMQ_USER` and `RABBITMQ_PASSWORD` variables. Local Compose defaults both to `codearena`; set stronger values in the ignored `.env` file for local environments. Production credentials must come from a secret manager.
+
+## Administrative Access
+
+No public grant-management endpoint exists. Provision an initial administrator and insert only the required scoped rows in `arena_admin_permission` using a controlled database procedure. For example, after replacing the placeholder with the intended account UUID, this grants moderation only:
+
+```sql
+UPDATE arena_account
+SET role = 'ADMIN'
+WHERE id = '<account-id>'::uuid;
+
+INSERT INTO arena_admin_permission (id, account_id, permission, granted_at)
+SELECT gen_random_uuid(), id, 'MODERATION', CURRENT_TIMESTAMP
+FROM arena_account
+WHERE id = '<account-id>'::uuid;
+```
+
+Use `PROBLEM_REVIEW` or `CONTEST_MANAGEMENT` only when those scopes are needed. An account's `ADMIN` marker alone does not grant administrative authorities. Grants are loaded on authentication, so changes take effect after the affected user logs in again.
 
 ## SMTP Configuration
 

@@ -2,6 +2,7 @@ package code.arena.auth.api;
 
 import code.arena.account.domain.Account;
 import code.arena.auth.application.IdentityService;
+import code.arena.auth.security.AccountPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -11,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -86,9 +88,8 @@ public class IdentityController {
     }
 
     @GetMapping("/session")
-    public AccountResponse currentSession(Authentication authentication) {
-        Account account = identityService.getAccountByIdentifier(authentication.getName());
-        return new AccountResponse(account.getId(), account.getUsername());
+    public AccountResponse currentSession(@AuthenticationPrincipal AccountPrincipal principal) {
+        return new AccountResponse(principal.getAccountId(), principal.getUsername());
     }
 
     @PostMapping("/password-recovery")

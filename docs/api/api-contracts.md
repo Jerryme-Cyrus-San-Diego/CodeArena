@@ -6,6 +6,8 @@ Protected resources must not expose hidden test cases or submissions belonging t
 
 All paths are rooted at `/api/v1/auth`. JSON request bodies are validated. Spring Problem Details are returned for errors.
 
+Application exceptions derived from `CodeArenaBaseException` include an `errorCode` matching the HTTP status name and a UTC `timestamp` extension. Framework-generated Problem Details also include a timestamp.
+
 The HTTP implementation belongs to the Identity module and is organized in the `code.arena.auth.api` package. Successful responses do not expose persistence entities or credential fields.
 
 | Method/path | Access | Request | Success | Failure |
@@ -26,4 +28,38 @@ SMTP delivery is asynchronous and best-effort. Configure `SMTP_HOST`, `SMTP_PORT
 
 Known and unknown account recovery requests receive the same HTTP status and response shape; request timing is not guaranteed to be equalized.
 
-Profile endpoints, registration email verification, account lockout, and authentication/registration rate limits are not implemented.
+Successful password reset invalidates sessions registered by the current application instance; other instances cannot be reached until shared session storage is introduced. Profile management is not implemented; the Users scaffold only describes a proposed profile contract. Registration email verification, account lockout, and authentication/registration rate limits are also not implemented.
+
+## Proposed Domain-Module Contracts
+
+The following annotated controller interfaces and DTOs are compile-time scaffolds only. They are not registered Spring MVC handlers: there are no controller implementations, service implementations, or persistence adapters for these modules. Paths and payloads are proposed contracts, not available runtime endpoints or settled API requirements.
+
+| Module | Proposed method/path | Intended operation |
+|---|---|---|
+| Users | `GET /api/v1/users/me/profile` | Read the authenticated user's profile |
+| Users | `PUT /api/v1/users/me/profile` | Update the authenticated user's profile |
+| Problems | `GET /api/v1/problems` | Browse published problems |
+| Problems | `GET /api/v1/problems/{problemId}` | Read a published problem |
+| Problems | `POST /api/v1/problems` | Propose a problem |
+| Contests | `GET /api/v1/contests` | Browse contests |
+| Contests | `GET /api/v1/contests/{contestId}` | Read contest details |
+| Contests | `POST /api/v1/contests` | Create a contest |
+| Participation | `POST /api/v1/contests/{contestId}/registrations` | Register for a contest |
+| Submissions | `POST /api/v1/submissions` | Submit source code |
+| Submissions | `GET /api/v1/submissions` | Read the caller's submission history |
+| Submissions | `GET /api/v1/submissions/{submissionId}` | Read an owned submission |
+| Leaderboard | `GET /api/v1/contests/{contestId}/leaderboard` | Read contest standings |
+| Community | `GET /api/v1/problems/{problemId}/comments` | Read problem comments |
+| Community | `POST /api/v1/problems/{problemId}/comments` | Create a problem comment |
+| Community | `GET /api/v1/problems/{problemId}/solutions` | Read visible shared solutions |
+| Community | `POST /api/v1/problems/{problemId}/solutions` | Share a solution |
+| Administration | `POST /api/v1/admin/moderation/actions` | Request a moderation action |
+| Notifications | `GET /api/v1/notifications` | Read notifications for the caller |
+
+Judging exposes only internal job/result DTOs and an application-service contract; it has no participant-facing CRUD controller. Resource-specific authorization rules, per-endpoint validation details, error mappings, and response semantics for proposed routes remain to be defined before runtime implementation. Profile management is still excluded from the implemented authentication feature.
+
+### Authorization and Pagination Conventions for Future Runtime APIs
+
+Protected controller contracts receive the authenticated `AccountPrincipal`; account IDs must not be accepted from request data when they represent the caller. Request DTOs use Jakarta Validation constraints and controller contracts apply `@Valid`. Administrative operations require a named authority rather than a broad `ADMIN` role. The defined grant names are `PROBLEM_REVIEW`, `CONTEST_MANAGEMENT`, and `MODERATION`.
+
+Collection endpoints must use zero-based `page` (default `0`) and `size` (default `20`, maximum `100`) parameters. Sort properties must be allowlisted per endpoint. Responses must include `items`, `page`, `size`, `totalElements`, and `totalPages`. The current domain controller/service interfaces are compile-time scaffolds and still return lists; update them to this convention when runtime list endpoints are implemented. No non-identity endpoint is currently available.

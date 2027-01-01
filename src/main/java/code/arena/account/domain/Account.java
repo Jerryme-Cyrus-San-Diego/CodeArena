@@ -10,12 +10,14 @@ import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Getter;
 
 @Entity
 @Table(name = "arena_account", uniqueConstraints = {
         @UniqueConstraint(name = "uk_arena_account_username", columnNames = "username"),
         @UniqueConstraint(name = "uk_arena_account_email", columnNames = "email")
 })
+@Getter
 public class Account {
 
     @Id
@@ -47,30 +49,6 @@ public class Account {
         this.passwordHash = passwordHash;
         this.role = AccountRole.USER;
         this.createdAt = createdAt;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public AccountRole getRole() {
-        return role;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 
     public void changePassword(String passwordHash) {
