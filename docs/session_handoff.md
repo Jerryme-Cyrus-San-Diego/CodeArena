@@ -25,7 +25,8 @@ schema applies migrations in order (V1–V4) and the PostgreSQL integration test
 covers identity/administration, profile behavior, and problem review together.
 Combined verification passed: 45 tests, 0 failures, 0 errors, and 2
 PostgreSQL Testcontainers tests skipped because Docker is unavailable locally.
-The merge resolution is ready but not yet committed or pushed.
+The merge resolution is committed as `910e778`; the branch push and CI run are
+still pending.
 
 Profile PR #2 passed CI and was merged into `main` as `2a4ca32`. The integrated
 problem branch still requires a CI run before it can be merged into `main`.
