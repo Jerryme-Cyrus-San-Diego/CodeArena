@@ -23,8 +23,8 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Shared Spring Problem Details handling, including custom exception status and error-code mapping.
 - [x] Baseline project, architecture, database, API, development, module, and ADR documentation.
 - [ ] Verify Docker Compose services and application startup together in an environment with a working Docker daemon.
-- [~] Establish PostgreSQL Testcontainers integration coverage; Redis and RabbitMQ integration tests remain outstanding.
-- [x] Add CI workflow that runs the Maven verification lifecycle, including PostgreSQL Testcontainers.
+- [~] Establish PostgreSQL Testcontainers coverage for identity, administration, and profiles; Redis and RabbitMQ integration tests remain outstanding.
+- [x] Add a CI workflow that runs the Maven verification lifecycle, including PostgreSQL Testcontainers.
 
 ## 2. Functional Requirements — SRS Section 3
 
@@ -117,7 +117,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 
 ### 2.9 Administration and Moderation — SRS 3.9
 
-- [ ] Define explicit least-privilege administrative permissions separate from resource ownership.
+- [x] Define explicit least-privilege administrative permissions separate from resource ownership.
 - [ ] Manage accounts; review challenges; facilitate contests; manage contest problems and platform content.
 - [ ] Warn, suspend, or ban users under documented policy.
 - [ ] Review reports and retain moderation history.
@@ -258,7 +258,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Shared exception tests cover status and error-code behavior.
 - [x] Recovery-event tests verify recipient/token redaction.
 - [x] Profile API tests verify CSRF, lazy-creation side effects, and exact maximum display-name and bio lengths.
-- [x] Current suite: 26 tests pass using H2 and the real Flyway migration.
+- [x] Current suite: 38 tests, 0 failures, 0 errors; 1 PostgreSQL Testcontainers test is skipped locally because Docker is unavailable.
 
 ### Outstanding test requirements
 
@@ -266,7 +266,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [ ] Unit-test submission state transitions and authorization decisions.
 - [ ] Unit-test validation rules across all domain modules.
 - [ ] Unit-test rate-limit policy calculations.
-- [ ] Integration-test PostgreSQL persistence, Redis rate limiting, RabbitMQ processing, submissions, contests, and leaderboard updates.
+- [~] Integration-test PostgreSQL identity/administration persistence; Redis rate limiting, RabbitMQ processing, submissions, contests, and leaderboard updates remain outstanding.
 - [ ] Use Testcontainers for infrastructure-dependent integrations where appropriate.
 - [ ] Test cross-user access, hidden-test exposure, role/permission boundaries, malicious-code isolation, and rate-limit bypass.
 - [ ] Test concurrent submissions, leaderboard updates, duplicate messages, contest registration, and rate-limit enforcement.
@@ -290,7 +290,7 @@ These are intentionally not initial-release checklist items:
 
 - [~] **Phase 1 — Requirements and Domain Modeling:** SRS, module boundaries, and a proposed entity/layer outline are documented; compile-ready structural contracts exist, while complete domain models, relationships, and state transitions remain outstanding.
 - [~] **Phase 2 — Project Foundation:** Spring Boot, PostgreSQL configuration, Flyway, Compose, and H2 testing are present; service startup verification and infrastructure-backed tests remain.
-- [~] **Phase 3 — Identity and Problem Management:** account/authentication/recovery are implemented; authorization policies, profile management, and problem management remain.
+- [~] **Phase 3 — Identity and Problem Management:** account/authentication/recovery and scoped administrative permission/audit persistence are implemented; profile and problem management remain.
 - [ ] **Phase 4 — Contest Management:** contest creation, participation, scheduling, and contest problems.
 - [ ] **Phase 5 — Submission Management:** submission creation/persistence/lifecycle and RabbitMQ job processing.
 - [ ] **Phase 6 — Judging Infrastructure:** independent workers, Java compilation/execution, isolation, test evaluation, limits, and verdicts.
