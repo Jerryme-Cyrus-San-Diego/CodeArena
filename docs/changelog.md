@@ -27,3 +27,5 @@
 - Added boundary tests for registration username lengths, profile validation/CSRF/lazy creation, and problem validation/review/pagination edges.
 - Implemented Java submission APIs, publisher-confirmed transactional RabbitMQ outbox dispatch, versioned judging attempts, lease-based recovery, and a Linux gVisor Docker sandbox; added V5 persistence schema and focused H2/PostgreSQL API, service, comparator, and idempotency tests.
 - Documented the submission/judging runtime contracts, database schema, Linux worker setup, and accepted decisions for outbox recovery and gVisor isolation (ADR-0014 and ADR-0015).
+- Added RabbitMQ container integration coverage for publisher confirms, listener decoding, and unroutable outbox events; expanded recovery/attempt-limit tests and added opt-in Linux `runsc` sandbox smoke tests.
+- Verified RabbitMQ integration and opt-in Linux `runsc` smoke tests in WSL, plus an end-to-end accepted submission through the API, broker, worker, and sandbox.

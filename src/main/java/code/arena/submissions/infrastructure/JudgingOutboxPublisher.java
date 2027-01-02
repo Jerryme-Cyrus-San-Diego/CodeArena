@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -52,7 +53,7 @@ public class JudgingOutboxPublisher {
             Message message = new Message(
                     event.getSubmissionId().toString().getBytes(StandardCharsets.UTF_8),
                     properties);
-            CorrelationData correlation = new CorrelationData(properties.getMessageId());
+            CorrelationData correlation = new CorrelationData(Objects.requireNonNull(properties.getMessageId()));
             rabbitTemplate.send(
                     JudgingMessagingConfiguration.EXCHANGE,
                     JudgingMessagingConfiguration.JOB_ROUTING_KEY,

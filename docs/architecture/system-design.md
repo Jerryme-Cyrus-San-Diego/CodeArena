@@ -58,8 +58,11 @@ public profile reads are implemented with persistence. Problems is implemented
 as a runtime author/review/publication vertical slice. Submissions exposes
 owner-scoped Java submission, history, and source-detail APIs, with a
 transactional outbox. Judging has worker orchestration, retry/lease recovery,
-and a gVisor-backed sandbox adapter; actual Linux gVisor, RabbitMQ, and
-PostgreSQL infrastructure verification remains outstanding. Administration has scoped
+and a gVisor-backed sandbox adapter; RabbitMQ integration and Linux gVisor
+smoke execution have been verified in the development environment, including
+an end-to-end accepted submission. PostgreSQL persistence is covered by the
+CI Testcontainers suite. Deployment-specific and adversarial sandbox validation
+remain outstanding. Administration has scoped
 permission and audit persistence but no runtime moderation workflow. Other
 feature packages contain compile-ready domain and layer contracts only:
 repository interfaces are ports, controller interfaces describe proposed

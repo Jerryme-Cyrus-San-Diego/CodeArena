@@ -4,7 +4,7 @@ This checklist tracks implementation against [`specs.md`](specs.md), the source 
 
 **Status key:** `[x]` implemented; `[ ]` outstanding; `[~]` partially implemented; `[Future]` explicitly excluded from the initial release or reserved for a future release.
 
-The domain-foundation scaffolds provide compile-ready contracts for planned modules. Users, Problems, Submissions, and Judging have implemented vertical slices; Administration has permission/audit persistence, while other module contracts remain scaffolds. External RabbitMQ and real Linux gVisor verification for judging is outstanding. See the [domain entity outline](domain-entity-outline.md) and [session handoff](session_handoff.md).
+The domain-foundation scaffolds provide compile-ready contracts for planned modules. Users, Problems, Submissions, and Judging have implemented vertical slices; Administration has permission/audit persistence, while other module contracts remain scaffolds. RabbitMQ integration, Linux gVisor smoke execution, and an end-to-end accepted submission have been verified in the development environment; deployment hardening and broader adversarial testing remain. See the [domain entity outline](domain-entity-outline.md) and [session handoff](session_handoff.md).
 
 ## 0. Project Goals and Scope — SRS Sections 1–2
 
@@ -23,7 +23,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Shared Spring Problem Details handling, including custom exception status and error-code mapping.
 - [x] Baseline project, architecture, database, API, development, module, and ADR documentation.
 - [ ] Verify Docker Compose services and application startup together in an environment with a working Docker daemon.
-- [~] Establish PostgreSQL Testcontainers coverage for identity, administration, profiles, problem lifecycle, and submission/outbox persistence; RabbitMQ delivery tests remain outstanding.
+- [~] Establish PostgreSQL Testcontainers coverage for identity, administration, profiles, problem lifecycle, and submission/outbox persistence; RabbitMQ broker integration tests cover confirmed publication, listener decoding, and unroutable delivery.
 - [x] Add a CI workflow that runs the Maven verification lifecycle, including PostgreSQL Testcontainers.
 
 ## 2. Functional Requirements — SRS Section 3
@@ -78,7 +78,7 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Isolate executions and clean up temporary execution resources.
 - [x] Recover worker interruption and expired leases; compilation and runtime infrastructure failures have separate handling.
 - [x] Define bounded retry/reconciliation behavior and make duplicate/stale job delivery idempotent.
-- [ ] Exercise RabbitMQ delivery/recovery and real gVisor execution on Linux; the Windows development host cannot provide this verification.
+- [x] Exercise RabbitMQ broker publication/listener delivery and real gVisor execution on Linux; an end-to-end accepted submission was also verified through the API, broker, worker, and sandbox.
 
 ### 2.5 Submission History and Progress — SRS 3.5
 
@@ -270,13 +270,13 @@ The domain-foundation scaffolds provide compile-ready contracts for planned modu
 - [x] Test UTF-8 byte-size boundaries, output-token comparison, unsupported job schema, and stale dispatch idempotency.
 - [x] Test publisher ACK/NACK behavior before marking outbox events published.
 - [x] Add PostgreSQL Testcontainers coverage for submission/outbox persistence and published-problem eligibility.
-- [ ] Add RabbitMQ integration tests for message delivery, retry, and recovery.
-- [ ] Exercise sandbox limits, cleanup, and malicious-code isolation on a Linux gVisor host.
+- [x] Add RabbitMQ integration tests for confirmed publication, listener decoding, and unroutable delivery; retry and lease recovery are covered by judging state-service tests.
+- [~] Exercise sandbox limits, cleanup, and malicious-code isolation on a Linux gVisor host; smoke tests verify compilation, verdict classification, and workspace cleanup, while explicit limit and adversarial-isolation tests remain.
 - [ ] Unit-test contest scoring and tie-breaking.
 - [ ] Unit-test submission state transitions and authorization decisions.
 - [ ] Unit-test validation rules across all domain modules.
 - [ ] Unit-test rate-limit policy calculations.
-- [~] Integration-test PostgreSQL identity/administration, profile, problem, and submission/outbox persistence; RabbitMQ broker integration coverage remains outstanding.
+- [~] Integration-test PostgreSQL identity/administration, profile, problem, and submission/outbox persistence; RabbitMQ broker integration covers confirmed publication, listener decoding, and unroutable delivery.
 - [ ] Use Testcontainers for infrastructure-dependent integrations where appropriate.
 - [~] Test cross-user problem access, hidden-test exposure, and `PROBLEM_REVIEW` boundaries; malicious-code isolation and rate-limit bypass remain outstanding.
 - [ ] Test concurrent submissions, leaderboard updates, duplicate messages, contest registration, and rate-limit enforcement.
@@ -302,8 +302,8 @@ These are intentionally not initial-release checklist items:
 - [~] **Phase 2 — Project Foundation:** Spring Boot, PostgreSQL configuration, Flyway, Compose, and H2 testing are present; service startup verification and infrastructure-backed tests remain.
 - [x] **Phase 3 — Identity and Problem Management:** account/authentication/recovery, profile management, and the problem author/review/publication slice are implemented.
 - [ ] **Phase 4 — Contest Management:** contest creation, participation, scheduling, and contest problems.
-- [~] **Phase 5 — Submission Management:** Java submission creation, persistence/lifecycle, owner-scoped history/details, and outbox-based RabbitMQ dispatch are implemented; broker-backed operational validation remains.
-- [~] **Phase 6 — Judging Infrastructure:** worker orchestration, Java compilation/execution, gVisor isolation, test evaluation, limits, retry, and verdicts are implemented; real Linux gVisor and RabbitMQ verification remains.
+- [~] **Phase 5 — Submission Management:** Java submission creation, persistence/lifecycle, owner-scoped history/details, and outbox-based RabbitMQ dispatch are implemented; broker integration and an end-to-end accepted submission are verified, while broader resilience/performance testing remains.
+- [~] **Phase 6 — Judging Infrastructure:** worker orchestration, Java compilation/execution, gVisor isolation, test evaluation, limits, retry, and verdicts are implemented; RabbitMQ integration and Linux gVisor smoke execution are verified, while deployment-grade and adversarial testing remain.
 - [ ] **Phase 7 — Leaderboard and Community:** scoring, rankings, discussions, hints, solutions, and challenge review.
 - [~] **Phase 8 — Security and Performance:** auth security baseline exists; rate limiting, caching, optimization, concurrency, security, and load testing remain.
 - [ ] **Phase 9 — Observability and Deployment:** metrics, logging/tracing, dashboards, deployment preparation, and operational procedures.

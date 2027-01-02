@@ -53,7 +53,7 @@ Flyway V5 creates `arena_judging_attempt` and `arena_test_case_result`. Attempt 
 
 The application server never invokes participant code. Worker execution requires Linux and Docker `--runtime=runsc`; containers have no network, a read-only root, read-only source/input mounts, a dedicated writable compile output, dropped capabilities, no-new-privileges, non-root UID, PID/CPU/memory limits, execution timeout, and bounded output capture. Workspaces are temporary and removed after use. Worker deployment must not expose application secrets or Docker socket access to participant code.
 
-The worker Docker daemon/socket remains a trusted privileged infrastructure boundary; gVisor reduces container-kernel exposure but does not eliminate host risk. A real Linux gVisor smoke test is required before production use.
+The worker Docker daemon/socket remains a trusted privileged infrastructure boundary; gVisor reduces container-kernel exposure but does not eliminate host risk. A Linux `runsc` smoke test has been exercised in the development WSL environment; production deployment still requires environment-specific security and operational validation.
 
 ## Failure Handling
 
@@ -61,8 +61,8 @@ Malformed messages are rejected without requeue. Missing submissions and stale d
 
 ## Testing
 
-`OutputComparatorTests` covers whitespace equivalence, token order/content, and empty output. `JudgingStateServiceTests` covers unsupported schemas and stale dispatch idempotency. H2 context startup validates schema/entity mapping. PostgreSQL/Testcontainers, RabbitMQ delivery/recovery, and Linux gVisor execution tests are still required for operational confidence.
+`OutputComparatorTests` covers whitespace equivalence, token order/content, and empty output. `JudgingStateServiceTests` covers unsupported schemas, stale dispatch idempotency, retry dispatch-version changes, expired-lease recovery, and attempt exhaustion. PostgreSQL/Testcontainers verifies persistence and API behavior. `JudgingRabbitMqIntegrationTests` exercises broker-confirmed outbox publishing, listener decoding, and the unroutable-message pending behavior against a real RabbitMQ container. `GVisorJavaSandboxIntegrationTests` is opt-in with `-Dcodearena.judging.gvisor.integration=true` and checks Linux `runsc` compilation/execution, verdict classification, and workspace cleanup. The RabbitMQ and state-service tests run in the normal test suite; gVisor execution requires a Linux Docker host configured with `runsc`.
 
 ## Implementation Status
 
-**Implemented, with infrastructure verification outstanding.** Worker orchestration, attempt/retry/recovery logic, RabbitMQ topology/listener, and the gVisor-backed Java sandbox are present. Real container execution has not been exercised on the Windows development host; Linux/Docker/gVisor CI or deployment verification remains mandatory.
+**Implemented; local infrastructure verification completed.** RabbitMQ container integration tests cover confirmed publication, listener decoding, and unroutable delivery. The opt-in Linux gVisor tests cover compilation, verdict classification, and workspace cleanup, and an API-to-broker-to-worker submission completed as `ACCEPTED` in the development environment. Deployment-specific operational validation and explicit adversarial-isolation/resource-limit tests remain outstanding.
